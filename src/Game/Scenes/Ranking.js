@@ -49,6 +49,8 @@ class Ranking extends Phaser.Scene {
             color: '#ffffff'
         }).setOrigin(0.5);
 
+
+        //Lo unico importante de aqui
         try {
             // 1. Pedimos los datos a tu servidor Node.js (ruta relativa sin /src)
             const response = await fetch('/rankings');
