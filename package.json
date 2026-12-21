@@ -6,9 +6,9 @@
   "name": "neon-racers",
   "version": "1.0.0",
   "description": "Neon Racers - Juegos en Red",
-  "main": "src/app.js",
+  "main": "src/Server/app.js",
   "scripts": {
-    "start": "node src/app.js",
+    "start": "node src/Server/app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

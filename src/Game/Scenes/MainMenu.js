@@ -7,6 +7,10 @@ class MainMenu extends Phaser.Scene {
     // Inicialización de los elementos del menú principal
     create() {
 
+        this.panelRegistro = null;
+        // Eliminamos el panel HTML si abandonamos la escena.
+        this.events.once('shutdown', this.cerrarPanelRegistro, this);
+
         //this.sound.stopAll(); //Si no pones este stop si estas en ayuda y vuelves al menu, se solapan las canciones y suena todo a la vez.
 
         // Detener la música de las partidas
@@ -88,12 +92,14 @@ class MainMenu extends Phaser.Scene {
 
             // Seleccionar al pasar el ratón
             text.on('pointerover', () => {
+                if (this.panelRegistro) return;
                 this.selectedOption = index;
                 this.updateMenuSelection();
             });
 
             // Ejecutar la opción al hacer clic
             text.on('pointerdown', () => {
+                if (this.panelRegistro) return;
                 this.selectedOption = index;
                 this.executeSelectedOption();
             });
@@ -116,6 +122,7 @@ class MainMenu extends Phaser.Scene {
 
         // Subir con flecha arriba o W
         const moveUp = () => {
+            if (this.panelRegistro) return;
 
             this.selectedOption--;
 
@@ -132,6 +139,7 @@ class MainMenu extends Phaser.Scene {
 
         // Bajar con flecha abajo o S
         const moveDown = () => {
+            if (this.panelRegistro) return;
 
             this.selectedOption++;
 
@@ -146,7 +154,8 @@ class MainMenu extends Phaser.Scene {
         this.input.keyboard.on('keydown-S', moveDown);
 
         // Confirmar con ENTER
-        this.input.keyboard.on('keydown-ENTER', () => {
+        this.input.keyboard.on('keydown-ENTER', (event) => {
+            if (event.repeat || this.panelRegistro) return;
             this.executeSelectedOption();
         });
 
@@ -156,29 +165,16 @@ class MainMenu extends Phaser.Scene {
 
     // Ejecutar la opción seleccionada
     executeSelectedOption() {
+        if (this.panelRegistro) return;
 
 
         //Los registery me permiten almacenar un dato global para que pueda ser compartido
         //Entre escenas sin necesidad de estar pasándolos todo el rato en el cambio de escena
         
-        let p1;
-        let p2;
         switch (this.selectedOption) {
             
             case 0: // JUGAR LOCAL
-            /*
-             p1 = (prompt('Nombre del Jugador 1 (Rojo):') || '').trim() || 'Jugador 1';
-             p2 = (prompt('Nombre del Jugador 2 (Azul):') || '').trim() || 'Jugador 2';
-
-            this.registry.set('player1Name', p1);
-            this.registry.set('player2Name', p2);
-*/
-
-                 this.scene.start('Core', {
-                     score1: 0,
-                     score2: 0,
-                     isOnline: false
-                 });
+                this.abrirPanelRegistro();
                 break;
 
             case 1: // JUGAR EN LÍNEA
@@ -214,6 +210,171 @@ class MainMenu extends Phaser.Scene {
                 window.close();
                 break;
         }
+    }
+
+    // Panel de registro integrado en MainMenu.
+    abrirPanelRegistro() {
+        if (this.panelRegistro) return;
+
+        // Capa semitransparente que bloquea el ratón sobre el menú.
+        const capa = document.createElement('div');
+        this.panelRegistro = capa;
+        Object.assign(capa.style, {
+            position: 'fixed',
+            zIndex: '1000',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            backgroundColor: 'rgba(5, 8, 25, 0.85)'
+        });
+
+        // Formulario con campos HTML para poder escribir, borrar y usar TAB.
+        const formulario = document.createElement('form');
+        formulario.noValidate = true;
+        formulario.setAttribute('role', 'dialog');
+        formulario.setAttribute('aria-modal', 'true');
+        formulario.setAttribute('aria-label', 'Registro de jugadores');
+        Object.assign(formulario.style, {
+            boxSizing: 'border-box',
+            width: '420px',
+            flexShrink: '0',
+            padding: '25px',
+            border: '2px solid #00ffff',
+            borderRadius: '6px',
+            backgroundColor: '#080c20',
+            boxShadow: '0 0 20px #00ffff66',
+            color: '#ffffff',
+            fontFamily: 'PixelFont, Arial, sans-serif',
+            transformOrigin: 'center center'
+        });
+
+        formulario.innerHTML = `
+            <h2 style="margin:0 0 22px;text-align:center;color:#00ffff;font-size:23px">
+                REGISTRO DE JUGADORES
+            </h2>
+            <label for="nicknameP1" style="display:block;color:#ff6666;margin-bottom:8px">
+                JUGADOR 1 (ROJO)
+            </label>
+            <input id="nicknameP1" type="text" maxlength="15" autocomplete="off"
+                required placeholder="Nickname"
+                style="box-sizing:border-box;width:100%;padding:12px;margin-bottom:18px;background:#14213d;border:1px solid #ff6666;border-radius:4px;color:#ffffff;font:inherit">
+
+            <label for="nicknameP2" style="display:block;color:#66ccff;margin-bottom:8px">
+                JUGADOR 2 (AZUL)
+            </label>
+            <input id="nicknameP2" type="text" maxlength="15" autocomplete="off"
+                required placeholder="Nickname"
+                style="box-sizing:border-box;width:100%;padding:12px;background:#14213d;border:1px solid #66ccff;border-radius:4px;color:#ffffff;font:inherit">
+
+            <p id="errorRegistro" role="alert" style="min-height:20px;margin:12px 0;color:#ff7777;font-size:13px"></p>
+
+            <button type="submit"
+                style="width:100%;padding:12px;background:#00ffff;border:0;border-radius:4px;color:#080c20;font:inherit;cursor:pointer">
+                JUGAR
+            </button>
+            <button type="button" id="cancelarRegistro"
+                style="width:100%;margin-top:10px;padding:10px;background:transparent;border:1px solid #00ffff;border-radius:4px;color:#00ffff;font:inherit;cursor:pointer">
+                CANCELAR
+            </button>
+        `;
+
+        capa.appendChild(formulario);
+        document.body.appendChild(capa);
+        this.formularioRegistro = formulario;
+        this.posicionarPanelRegistro();
+
+        const inputP1 = formulario.querySelector('#nicknameP1');
+        const inputP2 = formulario.querySelector('#nicknameP2');
+        const error = formulario.querySelector('#errorRegistro');
+
+        // El menú sigue visible, pero no recibe las teclas del formulario.
+        capa.addEventListener('keydown', (event) => {
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.cerrarPanelRegistro();
+            } else if (event.key === 'Enter' && event.repeat) {
+                event.preventDefault();
+            } else if (event.key === 'Tab') {
+                // Mantenemos el foco dentro del panel.
+                const controles = [...formulario.querySelectorAll('input, button')];
+                if (event.shiftKey && document.activeElement === controles[0]) {
+                    event.preventDefault();
+                    controles[controles.length - 1].focus();
+                } else if (!event.shiftKey && document.activeElement === controles[controles.length - 1]) {
+                    event.preventDefault();
+                    controles[0].focus();
+                }
+            }
+        });
+        capa.addEventListener('keyup', (event) => event.stopPropagation());
+
+        formulario.querySelector('#cancelarRegistro').addEventListener('click', () => {
+            this.cerrarPanelRegistro();
+        });
+
+        formulario.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (this.panelRegistro !== capa) return;
+
+            const p1 = inputP1.value.trim();
+            const p2 = inputP2.value.trim();
+
+            if (!p1 || !p2) {
+                error.textContent = 'Introduce el nickname de ambos jugadores.';
+                (!p1 ? inputP1 : inputP2).focus();
+                return;
+            }
+
+            // No permitimos dos nicknames iguales, porque el ranking usa el nombre.
+            if (p1.toLowerCase() === p2.toLowerCase()) {
+                error.textContent = 'Los nicknames deben ser diferentes.';
+                inputP2.focus();
+                return;
+            }
+
+            // Game_Over.js recupera estos datos para guardar las puntuaciones.
+            this.registry.set('player1Name', p1);
+            this.registry.set('player2Name', p2);
+
+            this.cerrarPanelRegistro();
+            this.scene.start('Core', {
+                score1: 0,
+                score2: 0,
+                isOnline: false
+            });
+        });
+
+        inputP1.focus({ preventScroll: true });
+    }
+
+    // Ajusta la capa a la posición real del canvas, respetando vuestro CSS.
+    posicionarPanelRegistro() {
+        if (!this.panelRegistro) return;
+
+        const rect = this.game.canvas.getBoundingClientRect();
+        const escala = Math.min(rect.width / this.scale.width,
+                                rect.height / this.scale.height);
+
+        Object.assign(this.panelRegistro.style, {
+            left: rect.left + 'px',
+            top: rect.top + 'px',
+            width: rect.width + 'px',
+            height: rect.height + 'px'
+        });
+        this.formularioRegistro.style.transform = 'scale(' + escala + ')';
+    }
+
+    cerrarPanelRegistro() {
+        if (!this.panelRegistro) return;
+        this.panelRegistro.remove();
+        this.panelRegistro = null;
+        this.formularioRegistro = null;
+    }
+
+    update() {
+        if (this.panelRegistro) this.posicionarPanelRegistro();
     }
 
     // Actualización visual de la opción seleccionada
