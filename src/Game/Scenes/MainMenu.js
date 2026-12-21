@@ -166,12 +166,13 @@ class MainMenu extends Phaser.Scene {
         switch (this.selectedOption) {
             
             case 0: // JUGAR LOCAL
+            /*
              p1 = (prompt('Nombre del Jugador 1 (Rojo):') || '').trim() || 'Jugador 1';
              p2 = (prompt('Nombre del Jugador 2 (Azul):') || '').trim() || 'Jugador 2';
 
             this.registry.set('player1Name', p1);
             this.registry.set('player2Name', p2);
-
+*/
 
                  this.scene.start('Core', {
                      score1: 0,
