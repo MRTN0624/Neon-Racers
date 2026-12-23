@@ -101,6 +101,8 @@ class PauseMenu extends Phaser.Scene {
             core.gameplayMusic.resume();
         }
 
+        core.inputPress = true;
+        comprobarConexion(core);
         this.scene.resume('Core');
         this.scene.stop();
     }
@@ -118,6 +120,8 @@ class PauseMenu extends Phaser.Scene {
             core.gameOverMusic.stop();
         }
 
+        core.inputPress = true;
+        comprobarConexion(core);
         this.scene.stop('Core');
         this.scene.start('Core');
     }
@@ -133,7 +137,7 @@ class PauseMenu extends Phaser.Scene {
         if (core.gameOverMusic) {
             core.gameOverMusic.stop();
         }
-
+        
         this.scene.stop('Core');
         this.scene.start('MainMenu');
     }

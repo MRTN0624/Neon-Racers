@@ -214,3 +214,27 @@ html, body {
     0 0 15px #00f3ff,
     0 0 30px #00f3ff;
 }
+
+/* ==========================================
+   INDICADOR DE CONEXIÓN
+   ========================================== */
+
+.conexion {
+  position: fixed;
+  bottom: 40px;
+  right: 40px;
+  font-size: 18px;
+  font-weight: bold;
+
+  z-index: 2;
+
+
+}
+
+.conectado {
+ color: #00ff00;
+}
+.desconectado {
+
+ color: #ff0000;
+}

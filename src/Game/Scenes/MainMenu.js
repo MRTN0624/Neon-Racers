@@ -161,6 +161,10 @@ class MainMenu extends Phaser.Scene {
 
         // Retirar la pantalla de carga
         this.scene.stop('LoadingScreen');
+
+        // Petición de conexión
+        this.iniciarConexion();
+
     }
 
     // Ejecutar la opción seleccionada
@@ -170,24 +174,20 @@ class MainMenu extends Phaser.Scene {
 
         //Los registery me permiten almacenar un dato global para que pueda ser compartido
         //Entre escenas sin necesidad de estar pasándolos todo el rato en el cambio de escena
-        
+
         switch (this.selectedOption) {
-            
+
             case 0: // JUGAR LOCAL
                 this.abrirPanelRegistro();
                 break;
 
             case 1: // JUGAR EN LÍNEA
-            //  p1 = (prompt('Nombre del Jugador 1 (Rojo):') || '').trim() || 'Jugador 1';
-            //  p2 = (prompt('Nombre del Jugador 2 (Azul):') || '').trim() || 'Jugador 2';
 
-            // this.registry.set('player1Name', p1);
-            // this.registry.set('player2Name', p2);
-                 this.scene.start('Core', {
-                     score1: 0,
-                     score2: 0,
-                      isOnline: true
-                 });
+                this.scene.start('Core', {
+                    score1: 0,
+                    score2: 0,
+                    isOnline: true
+                });
                 break;
 
             case 2: // RANKING
@@ -208,6 +208,12 @@ class MainMenu extends Phaser.Scene {
 
             case 6: // SALIR
                 window.close();
+                fetch('/player', {
+                    method: 'DELETE',
+                });
+                const estado = document.getElementById("estadoConexion");
+                estado.textContent = "DESCONECTADO";
+                estado.className = "desconectado";
                 break;
         }
     }
@@ -355,7 +361,7 @@ class MainMenu extends Phaser.Scene {
 
         const rect = this.game.canvas.getBoundingClientRect();
         const escala = Math.min(rect.width / this.scale.width,
-                                rect.height / this.scale.height);
+            rect.height / this.scale.height);
 
         Object.assign(this.panelRegistro.style, {
             left: rect.left + 'px',
@@ -395,5 +401,19 @@ class MainMenu extends Phaser.Scene {
         // Mover la flecha a la opción seleccionada
         this.menuArrow.y =
             this.menuOptions[this.selectedOption].y;
+    }
+
+    async iniciarConexion() {
+        await fetch('/player', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ID: "987512387",
+            })
+        });
+        const estado = document.getElementById("estadoConexion");
+        estado.textContent = "CONECTADO";
+        estado.className = "conectado";
+
     }
 }

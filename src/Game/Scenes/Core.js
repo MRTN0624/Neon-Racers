@@ -115,72 +115,70 @@ class Core extends Phaser.Scene {
 
         ];
         //WEBSOCKETS ----------------------------------->
-
-                       if (this.isOnline) {
-
-            this.socket = SocketManager.getInstance(); //Obtenemos el socket / Iniciamos conexion con el servidor
-            //Para este punto hemos establecido una conexion tcp cliente servidor 
-            //Y hemos hecho un handshake de negociacion sobre http, ya que seguiamos trabajando con un protoclo solicitud-respuesta(http)
-            //Ya tenemos websocket.
-
-            //Controles vacios para el rival
-            const dummyControls = {
-                up: { isDown: false },
-                down: { isDown: false },
-                left: { isDown: false },
-                right: { isDown: false }
-            };
-
-            // Asignamos las motos según el rol guardado (por si venimos de un reinicio de ronda)
-            if (SocketManager.role === 2) {
-                this.myPlayer = this.players.at(1);
-                this.enemyPlayer = this.players.at(0);
-                this.myPlayer.controls = controlsPlayer1; // Jugamos con WASD
-                this.enemyPlayer.controls = dummyControls;
-            } else {
-                this.myPlayer = this.players.at(0);
-                this.enemyPlayer = this.players.at(1);
-                this.enemyPlayer.controls = dummyControls;
-            }
-            //Al ser en linea ambos usarán los mismos controles (WASD)
-            //No queremos que se pueda mover el jugador usando flechas ni el propio teclado de uno de los jugadores
-
-            //Funcion que se ejecuta al recibir datos del servidor
-            this.socket.onmessage = (event) => { //Event es un objeto que contiene toda la informacion del evento message.
-                const data = JSON.parse(event.data);
-
-                // Si el servidor nos asigna ser el jugador 2, intercambiamos las motos
-                if (data.type === 'ASSIGN_ROLE') {
-                    SocketManager.role = data.role; // Lo guardamos en el Singleton para las siguientes rondas
-
-                    if (data.role === 2) {
+        /*
+                    if (this.isOnline) {
+        
+                    this.socket = SocketManager.getInstance(); //Obtenemos el socket / Iniciamos conexion con el servidor
+                    //Para este punto hemos establecido una conexion tcp cliente servidor 
+                    //Y hemos hecho un handshake de negociacion sobre http, ya que seguiamos trabajando con un protoclo solicitud-respuesta(http)
+                    //Ya tenemos websocket.
+        
+                    //Controles vacios para el rival
+                    const dummyControls = {
+                        up: { isDown: false },
+                        down: { isDown: false },
+                        left: { isDown: false },
+                        right: { isDown: false }
+                    };
+        
+                    // Asignamos las motos según el rol guardado (por si venimos de un reinicio de ronda)
+                    if (SocketManager.role === 2) {
                         this.myPlayer = this.players.at(1);
                         this.enemyPlayer = this.players.at(0);
                         this.myPlayer.controls = controlsPlayer1; // Jugamos con WASD
                         this.enemyPlayer.controls = dummyControls;
+                    } else {
+                        this.myPlayer = this.players.at(0);
+                        this.enemyPlayer = this.players.at(1);
+                        this.enemyPlayer.controls = dummyControls;
                     }
+                    //Al ser en linea ambos usarán los mismos controles (WASD)
+                    //No queremos que se pueda mover el jugador usando flechas ni el propio teclado de uno de los jugadores
+        
+                    //Funcion que se ejecuta al recibir datos del servidor
+                    this.socket.onmessage = (event) => { //Event es un objeto que contiene toda la informacion del evento message.
+                        const data = JSON.parse(event.data);
+        
+                        // Si el servidor nos asigna ser el jugador 2, intercambiamos las motos
+                        if (data.type === 'ASSIGN_ROLE') {
+                            SocketManager.role = data.role; // Lo guardamos en el Singleton para las siguientes rondas
+        
+                            if (data.role === 2) {
+                                this.myPlayer = this.players.at(1);
+                                this.enemyPlayer = this.players.at(0);
+                                this.myPlayer.controls = controlsPlayer1; // Jugamos con WASD
+                                this.enemyPlayer.controls = dummyControls;
+                            }
+                        }
+        
+                        // Actualizamos la posición del rival
+                        if (data.type === 'MOVE') {
+                            this.enemyPlayer.x = data.x;
+                            this.enemyPlayer.y = data.y;
+                            this.enemyPlayer.direction = data.direction;
+                            this.enemyPlayer.angle = data.angle;
+        
+                            // Ajustamos la hitbox del rival al girar
+                            if (data.direction === 'left' || data.direction === 'right') {
+                                this.enemyPlayer.body.setSize(800, 400, true);
+                            } else if (data.direction === 'up' || data.direction === 'down') {
+                                this.enemyPlayer.body.setSize(400, 800, true);
+                            }
+                        }
+                    };
+                    //No hace falta pintar nada de las escenas, ya que eso no va a cambiar
                 }
-
-                // Actualizamos la posición del rival
-                if (data.type === 'MOVE') {
-                    this.enemyPlayer.x = data.x;
-                    this.enemyPlayer.y = data.y;
-                    this.enemyPlayer.direction = data.direction;
-                    this.enemyPlayer.angle = data.angle;
-
-                    // Ajustamos la hitbox del rival al girar
-                    if (data.direction === 'left' || data.direction === 'right') {
-                        this.enemyPlayer.body.setSize(800, 400, true);
-                    } else if (data.direction === 'up' || data.direction === 'down') {
-                        this.enemyPlayer.body.setSize(400, 800, true);
-                    }
-                }
-            };
-            //No hace falta pintar nada de las escenas, ya que eso no va a cambiar
-        }
-
-
-
+        */
 
 
         //---------------------------------------------->
@@ -279,42 +277,47 @@ class Core extends Phaser.Scene {
             fontFamily: 'PixelFont',
         })
 
+        this.time.addEvent({
+            delay: 5000,
+            callback: () => comprobarDesconexion(this),
+            loop: true
+        });
+
+        this.inputPress = false;
+        this.conectado = false;
     }
 
     update(time, delta) {
 
+        if (this.conectado === false && this.inputPress === true) {
+            comprobarConexion(this);
+        }
         if (!this.gameOverTriggered) {
 
 
             if (this.isOnline) {
-                updatePlayer(this.players[0], delta); //Actualizas tu jugador de forma normal
-                updatePlayer(this.players[1], delta); //Actualizas la estela del rival
-
-                if (this.socket.readyState === WebSocket.OPEN) {
-                    //Es decir si la conexion está abierta
-                    this.socket.send(JSON.stringify({
-                        type: 'MOVE',
-                        x: this.myPlayer.x,
-                        y: this.myPlayer.y,
-                        direction: this.myPlayer.direction,
-                        angle: this.myPlayer.angle
-                    }));
-                }
-
+                updatePlayer(this.players[0], delta, this); //Actualizas tu jugador de forma normal
+                updatePlayer(this.players[1], delta, this); //Actualizas la estela del rival
+                /*
+                                if (this.socket.readyState === WebSocket.OPEN) {
+                                    //Es decir si la conexion está abierta
+                                    this.socket.send(JSON.stringify({
+                                        type: 'MOVE',
+                                        x: this.myPlayer.x,
+                                        y: this.myPlayer.y,
+                                        direction: this.myPlayer.direction,
+                                        angle: this.myPlayer.angle
+                                    }));
+                                }
+                */
             } else {
                 // Recorremos todos los jugadores registrados
                 this.players.forEach(player => {  //Es una funcion flecha que recorre el array de jugadores y actualiza cada uno de ellos
-                    updatePlayer(player, delta);
+                    updatePlayer(player, delta, this);
                 });
             }
 
-           
-
-
-
-
-
-// Comprobar colisiones entre motos y estelas
+            // Comprobar colisiones entre motos y estelas
             checkTrailCollisions(this, this.players[0], this.players[1]);
 
             // Si acaba de saltar Game Over por la estela, cortamos aquí para no mirar bordes de una moto destruida
@@ -324,13 +327,13 @@ class Core extends Phaser.Scene {
             const p1 = this.players.at(0);
             const p2 = this.players.at(1);
 
-            if (p1 && p1.body && (p1.body.left <= bounds.x  || p1.body.right >= bounds.right  ||
-                p1.body.top <= bounds.y  || p1.body.bottom >= bounds.bottom )) {
+            if (p1 && p1.body && (p1.body.left <= bounds.x || p1.body.right >= bounds.right ||
+                p1.body.top <= bounds.y || p1.body.bottom >= bounds.bottom)) {
                 resolveCollision(this, p1, p2, 'player1-wall');
             }
 
-            if (p2 && p2.body && (p2.body.left <= bounds.x  || p2.body.right >= bounds.right  ||
-                p2.body.top <= bounds.y || p2.body.bottom >= bounds.bottom )) {
+            if (p2 && p2.body && (p2.body.left <= bounds.x || p2.body.right >= bounds.right ||
+                p2.body.top <= bounds.y || p2.body.bottom >= bounds.bottom)) {
                 resolveCollision(this, p1, p2, 'player2-wall');
             }
 
@@ -338,7 +341,7 @@ class Core extends Phaser.Scene {
     }
 }
 // Actualización de cada jugador
-function updatePlayer(player, delta) {
+function updatePlayer(player, delta, scene) {
     const deltaSec = delta / 1000;
     // --- 1. LÓGICA DE ESTELA (TRAIL) ---
     if (player.direction != 'none' && player.speed > 0) {
@@ -374,19 +377,23 @@ function updatePlayer(player, delta) {
     // --- 2. ENTRADA DE CONTROLES (DIRECCIÓN) ---
     if (player.speed > 0) {  //Si el jugador esta congelado no puede hacer nada
         if (player.controls.left.isDown && player.direction != 'right') { //El jugador no puede girar 180º
+            scene.inputPress = true;
             player.angle = -90;
             player.direction = 'left';
             player.body.setSize(800, 400, true); //Si se puede cambiar la hitbox si cambias de direccion
         } else if (player.controls.right.isDown && player.direction != 'left') {
+            scene.inputPress = true;
             player.angle = 90;
             player.direction = 'right';
             player.body.setSize(800, 400, true);
         }
         if (player.controls.up.isDown && player.direction != 'down') {
+            scene.inputPress = true;
             player.angle = 0;
             player.direction = 'up';
             player.body.setSize(400, 800, true);
         } else if (player.controls.down.isDown && player.direction != 'up') {
+            scene.inputPress = true;
             player.angle = 180;
             player.direction = 'down';
             player.body.setSize(400, 800, true);
@@ -445,6 +452,8 @@ function createPlayer(scene, x, y, key, startDirection, startAngle, controls, tr
     player.body.onWorldBounds = true; //Esta linea sirve para avisar de que el jugador a tocado los bordes del mapa
     //Pero nosotros lo hemos definido en create
     player.alive = true; //Para Collision
+
+    player.lastInput = new Date();
     return player;
 }
 function updateScore(scene, player1Win) {
@@ -457,4 +466,43 @@ function updateScore(scene, player1Win) {
         //guardarPuntuacionRanking(scene.player2Name, scene.score2);
     }
     scene.scoreText.setText(scene.score1 + " - " + scene.score2);
+}
+
+async function comprobarConexion(scene) {
+    if (scene.inputPress === true) {
+        await fetch('/player', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ID: "987512387",
+            }),
+        });
+        const estado = document.getElementById("estadoConexion");
+        estado.textContent = "CONECTADO";
+        estado.className = "conectado";
+    }
+
+    scene.inputPress = false;
+    scene.conectado = true;
+}
+async function comprobarDesconexion(scene) {
+
+    if (scene.inputPress === false) {
+        await fetch('/player', {
+            method: 'DELETE',
+        });
+        const estado = document.getElementById("estadoConexion");
+        estado.textContent = "DESCONECTADO";
+        estado.className = "desconectado";
+        // Pausar toda la partida
+        scene.scene.pause();
+
+        // Lanzar el menú de pausa
+        scene.scene.launch('PauseMenu');
+
+        // Mostrar el menú por encima del juego
+        scene.scene.bringToTop('PauseMenu');
+        scene.conectado = false;
+    }
+    scene.inputPress = false;
 }

@@ -134,6 +134,15 @@ class LoadingScreen extends Phaser.Scene {
 
     // Cuando termina la carga, iniciamos MainMenu en paralelo
     async create() {
+
+        //desconecta al jugador
+        await fetch('/player', {
+            method: 'DELETE',
+        });
+        const estado = document.getElementById("estadoConexion");
+        estado.textContent = "DESCONECTADO";
+        estado.className = "desconectado";
+
         console.log("LoadingScreen: create");
 
         await document.fonts.ready;

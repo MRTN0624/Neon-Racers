@@ -1,6 +1,6 @@
 //ESTE ES NUESTRO SERVIDOR CON NODE.JS
 import express from 'express';
-import { WebSocketServer } from 'ws'; 
+import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 
 const app = express();
@@ -91,6 +91,55 @@ app.delete('/rankings', (req, res) => {
     } //Rankings ya fue borrado
 
     rankings.length = 0; //Arrays dinámicos
+    res.status(204).send();
+});
+
+// Gestión de conexión y desconexión
+
+let playerConnected = false;
+let playerID = null;
+
+// Petición de conexión
+app.post('/player', (req, res) => {
+    const { ID } = req.body;
+
+    if (!ID) {
+        console.log("La petición está mal formulada, se requiere un ID para el jugador");
+        return res.status(400).json({
+            error: 'ID del cliente requerido'
+        });
+    }
+
+    if (playerConnected === true) {
+        console.log("Ya existe un cliente conectado");
+        return res.status(409).json({
+            error: 'Ya existe un cliente conectado'
+        });
+    }
+
+    playerConnected = true;
+    playerID = ID;
+
+    const response = {
+        connected: true,
+        ID: playerID,
+    };
+
+    console.log("Cliente conectado:", playerID);
+
+    res.status(200).json(response);
+});
+
+//Desconexión
+app.delete('/player', (req, res) => {
+    if (playerConnected === false) {
+        return res.status(204).send();
+    } //El jugador ya fue borrado
+
+    playerConnected = false;
+    playerID = null;
+
+    console.log("Cliente desconectado");
     res.status(204).send();
 });
 
