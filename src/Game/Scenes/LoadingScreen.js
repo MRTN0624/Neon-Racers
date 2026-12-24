@@ -1,6 +1,6 @@
 
 class LoadingScreen extends Phaser.Scene {
-//esta escena solo se encarga de cargar los recursos y mostrar el progreso.
+    //esta escena solo se encarga de cargar los recursos y mostrar el progreso.
     constructor() {
         super('LoadingScreen');
     }
@@ -97,11 +97,11 @@ class LoadingScreen extends Phaser.Scene {
         });
 
         // 5. Carga de recursos del juego
-         // MENU------------------------------------
+        // MENU------------------------------------
         this.load.image('menuBackground', '../img/Menu/MainMenu.jpg');
         this.load.image('menuArrow', '../img/Menu/arrow.png');
         this.load.image('menuOptions', '../img/Menu/backGroundOptionsMenu.jpg');
-         //----------------------------------------
+        //----------------------------------------
 
 
         // MAPAS------------------------------------
@@ -115,7 +115,7 @@ class LoadingScreen extends Phaser.Scene {
         this.load.audio('game_music2', '../Sounds/TRON Ares Arcade.mp3');
         this.load.audio('game_music3', '../Sounds/TRON - The Son of Flynn 8-bit cover.mp3');
         this.load.audio('musicVictory', '../Sounds/Tron Legacy 8-Bit End Credits.mp3');
-        this.load.audio('musicMenu','../Sounds/Tron Legacy The Grid 8 bit.mp3');
+        this.load.audio('musicMenu', '../Sounds/Tron Legacy The Grid 8 bit.mp3');
         //----------------------------------------
 
         // Personajes------------------------------
@@ -146,15 +146,34 @@ class LoadingScreen extends Phaser.Scene {
         console.log("LoadingScreen: create");
 
         await document.fonts.ready;
-        
+
         this.sound.volume = 0.5; //Esta muy alto si no al principio.
-        
+
         this.scene.launch('MainMenu');
 
         // Nos aseguramos de que LoadingScreen siga por encima
         this.scene.bringToTop('LoadingScreen');
 
-        // En MainMenu, al final de create retiramos esta escena
+        // Añadimos a la ventana evento para detectar su cierre
+        window.addEventListener("pagehide", function () {
+            fetch('/player', {
+                method: 'DELETE',
+            });
+            const estado = document.getElementById("estadoConexion");
+            estado.textContent = "DESCONECTADO";
+            estado.className = "desconectado";
+        });
+
+        this.heartbeatManager = new HeartbeatManager("987512387");
+
+        // Añadimos a la ventana evento de comprobar latido
+        window.heartbeatInterval = setInterval(() => {
+            this.heartbeatManager.sendHeartbeat();
+        }, 2000);
+
+        window.heartbeatControler = setInterval(() => {
+            this.heartbeatManager.heartbeatChecker();
+        }, 5000);
     }
 }
 

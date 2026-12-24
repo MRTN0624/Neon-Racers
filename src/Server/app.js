@@ -94,10 +94,13 @@ app.delete('/rankings', (req, res) => {
     res.status(204).send();
 });
 
-// Gestión de conexión y desconexión
+////////////////////////////
+// 2. Gestión de conexión y desconexión
+////////////////////////////
 
 let playerConnected = false;
 let playerID = null;
+let lastHeartbeat = null;
 
 // Petición de conexión
 app.post('/player', (req, res) => {
@@ -119,6 +122,7 @@ app.post('/player', (req, res) => {
 
     playerConnected = true;
     playerID = ID;
+    lastHeartbeat = Date.now();
 
     const response = {
         connected: true,
@@ -128,6 +132,22 @@ app.post('/player', (req, res) => {
     console.log("Cliente conectado:", playerID);
 
     res.status(200).json(response);
+});
+
+// Actualizar latido
+app.put('/player', (req, res) => {
+    const { ID } = req.body;
+    console.log("Actualizando latido");
+
+    if (playerConnected === false || ID !== playerID) {
+        return res.status(409).json({
+            error: 'Cliente no conectado o ID inválido'
+        });
+    }
+
+    lastHeartbeat = Date.now();
+
+    res.status(200).send();
 });
 
 //Desconexión
@@ -141,6 +161,12 @@ app.delete('/player', (req, res) => {
 
     console.log("Cliente desconectado");
     res.status(204).send();
+});
+
+app.get('/player/heartbeat', (req, res) => {
+    res.status(200).json({
+        lastHeartbeat: lastHeartbeat
+    });
 });
 
 /*

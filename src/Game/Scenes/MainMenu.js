@@ -208,12 +208,6 @@ class MainMenu extends Phaser.Scene {
 
             case 6: // SALIR
                 window.close();
-                fetch('/player', {
-                    method: 'DELETE',
-                });
-                const estado = document.getElementById("estadoConexion");
-                estado.textContent = "DESCONECTADO";
-                estado.className = "desconectado";
                 break;
         }
     }
@@ -414,6 +408,5 @@ class MainMenu extends Phaser.Scene {
         const estado = document.getElementById("estadoConexion");
         estado.textContent = "CONECTADO";
         estado.className = "conectado";
-
     }
 }
