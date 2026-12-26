@@ -165,6 +165,17 @@ class MainMenu extends Phaser.Scene {
         // Petición de conexión
         this.iniciarConexion();
 
+        window.heartbeatManager = new HeartbeatManager("987512387");
+
+        // Añadimos a la ventana evento de comprobar latido
+        window.heartbeatInterval = setInterval(() => {
+            window.heartbeatManager.sendHeartbeat();
+        }, 2000);
+
+        window.heartbeatControler = setInterval(() => {
+            window.heartbeatManager.heartbeatChecker();
+        }, 5000);
+
     }
 
     // Ejecutar la opción seleccionada

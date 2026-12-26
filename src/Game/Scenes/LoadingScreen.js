@@ -155,6 +155,7 @@ class LoadingScreen extends Phaser.Scene {
         this.scene.bringToTop('LoadingScreen');
 
         // Añadimos a la ventana evento para detectar su cierre
+        
         window.addEventListener("pagehide", function () {
             fetch('/player', {
                 method: 'DELETE',
@@ -163,17 +164,6 @@ class LoadingScreen extends Phaser.Scene {
             estado.textContent = "DESCONECTADO";
             estado.className = "desconectado";
         });
-
-        this.heartbeatManager = new HeartbeatManager("987512387");
-
-        // Añadimos a la ventana evento de comprobar latido
-        window.heartbeatInterval = setInterval(() => {
-            this.heartbeatManager.sendHeartbeat();
-        }, 2000);
-
-        window.heartbeatControler = setInterval(() => {
-            this.heartbeatManager.heartbeatChecker();
-        }, 5000);
     }
 }
 

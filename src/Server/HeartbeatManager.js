@@ -45,6 +45,7 @@ class HeartbeatManager {
       const estado = document.getElementById("estadoConexion");
       estado.textContent = "DESCONECTADO";
       estado.className = "desconectado";
+      clearInterval(window.heartbeatInterval);
     }
   }
 
