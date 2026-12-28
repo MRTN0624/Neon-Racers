@@ -31,6 +31,21 @@ function playerID(value) {
         ? Number(value) : null;
 }
 
+// Las operaciones administrativas solo pueden ejecutarse en el equipo servidor.
+// No confiamos en X-Forwarded-For: comprobamos la dirección real de la conexión TCP.
+function requireLocalAdmin(req, res) {
+    const address = req.socket?.remoteAddress;
+    const local = address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+    const origin = req.get('origin');
+    const sameOrigin = !origin || origin === req.protocol + '://' + req.get('host');
+
+    if (!local || !sameOrigin) {
+        res.status(403).json({ error: 'Esta operación solo está permitida desde el equipo servidor (localhost)' });
+        return false;
+    }
+    return true;
+}
+
 // Login por nickname de los dos jugadores locales. No requiere contraseña.
 app.post('/users/login', (req, res) => {
     const { names } = req.body || {};
@@ -49,6 +64,7 @@ app.post('/users/login', (req, res) => {
 
 // Crear un jugador con una puntuación inicial.
 app.post('/rankings', (req, res) => {
+    if (!requireLocalAdmin(req, res)) return;
     const { name, score } = req.body || {};
     const clean = cleanName(name);
     if (!clean || !validScore(score)) {
@@ -76,6 +92,7 @@ app.get('/rankings/:id', (req, res) => {
 
 // PUT sustituye el nombre y la puntuación: repetirlo no suma más puntos.
 app.put('/rankings/:id', (req, res) => {
+    if (!requireLocalAdmin(req, res)) return;
     const id = playerID(req.params.id);
     const { name, score } = req.body || {};
     const clean = cleanName(name);
@@ -107,7 +124,8 @@ app.post('/rankings/:id/results', (req, res) => {
 });
 
 app.delete('/rankings', (req, res) => {
-    rankingStore.clear();
+    if (!requireLocalAdmin(req, res)) return;
+    rankingStore.resetScores();
     console.log('Ranking reiniciado');
     res.status(204).send();
 });

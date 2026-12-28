@@ -88,7 +88,11 @@ export class RankingStore {
         return { player, created: true };
     }
 
-    clear() {
-        this.save({ nextID: this.data.nextID, rankings: [], results: {} });
+    resetScores() {
+        // Reiniciamos puntos sin eliminar los nicknames ni cambiar sus identificadores.
+        // Conservamos los resultados ya procesados para que un reintento no recupere puntos antiguos.
+        const data = structuredClone(this.data);
+        for (const player of data.rankings) player.score = 0;
+        this.save(data);
     }
 }

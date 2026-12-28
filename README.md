@@ -64,7 +64,7 @@ Apartados principales:
 - Ajuste del volumen general y opción de silenciar el audio.
 - Interacción con los menús mediante teclado y ratón.
 
-La opción «JUGAR EN LÍNEA» todavía no dispone de comunicación en red y actualmente inicia una partida local. La API REST se implementará en la fase 3 y la comunicación en tiempo real mediante WebSockets, en la fase 4.
+La opción «JUGAR EN LÍNEA» aparece deshabilitada como «PRÓXIMAMENTE» hasta completar la comunicación en tiempo real mediante WebSockets en la fase 4. La API REST ya está disponible para usuarios, conexiones y puntuaciones.
 
 ## Sistema de audio original
 
@@ -103,12 +103,14 @@ El formulario de nicknames realiza un login sin contraseña mediante REST. Se re
 | POST | `/users/login` | Registra o recupera dos jugadores. Cuerpo: `{"names":["Rojo","Azul"]}`. |
 | GET | `/rankings` | Obtiene todos los registros del ranking. |
 | GET | `/rankings/:id` | Consulta un jugador. |
-| POST | `/rankings` | Crea un registro con `{"name":"Rojo","score":0}`. Devuelve 201 o 409 si existe. |
-| PUT | `/rankings/:id` | Sustituye el nombre y la puntuación con el mismo formato JSON. |
+| POST | `/rankings` | Crea un registro manual (solo localhost) con `{"name":"Rojo","score":0}`. Devuelve 201 o 409 si existe. |
+| PUT | `/rankings/:id` | Sustituye el nombre y la puntuación (solo localhost) con el mismo formato JSON. |
 | POST | `/rankings/:id/results` | Registra una victoria con `{"resultID":"identificador-de-ronda"}`. Repetir el ID de resultado no suma otra victoria. |
-| DELETE | `/rankings` | Borra todos los registros. |
+| DELETE | `/rankings` | Reinicia todas las puntuaciones a cero, conservando los nicknames (solo localhost). |
 
 Los nicknames tienen entre 1 y 15 caracteres y las puntuaciones son números enteros no negativos. Las respuestas de error usan JSON y estados HTTP 400, 404, 409 o 500. Los datos se guardan automáticamente en `data/rankings.json` y se recuperan al reiniciar Node.js. Es un login por nickname para la práctica, no un sistema de autenticación con contraseña.
+
+En la interfaz de Ranking, «BORRAR RANKING» permite reiniciar la clasificación previa confirmación. Los jugadores con cero victorias no aparecen en el Top 10. El servidor comprueba la dirección TCP real: las operaciones administrativas POST y PUT sobre el ranking y DELETE global solo se permiten en localhost/127.0.0.1 y desde el mismo origen cuando se usan en el navegador; otras peticiones reciben 403. Esto es una protección para el entorno local de la práctica, no un sistema de administración autenticado para producción. No debe exponerse directamente mediante un proxy público.
 
 Se puede ejecutar `npm test` para comprobar la persistencia, la reutilización de nicknames, los resultados duplicados y la semántica de PUT.
 

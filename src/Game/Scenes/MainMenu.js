@@ -60,7 +60,7 @@ class MainMenu extends Phaser.Scene {
         // 3. Opciones del menú
         const options = [
             'JUGAR LOCAL',
-            'JUGAR EN LÍNEA',
+            'JUGAR EN LÍNEA (PRÓXIMAMENTE)',
             'RANKING',
             'OPCIONES',
             'AYUDA',
@@ -80,8 +80,8 @@ class MainMenu extends Phaser.Scene {
                 startY + index * spacing,
                 option,
                 {
-                    fontSize: '24px',
-                    color: '#ffffff',
+                    fontSize: index === 1 ? '17px' : '24px',
+                    color: index === 1 ? '#8b94a8' : '#ffffff',
                     fontFamily: 'PixelFont',
                 }
             )
@@ -89,6 +89,13 @@ class MainMenu extends Phaser.Scene {
                 .setInteractive({
                     useHandCursor: true
                 });
+
+            // El modo en línea estará disponible en la fase 4.
+            if (index === 1) {
+                text.disableInteractive();
+                this.menuOptions.push(text);
+                return;
+            }
 
             // Seleccionar al pasar el ratón
             text.on('pointerover', () => {
@@ -127,6 +134,7 @@ class MainMenu extends Phaser.Scene {
 
             AudioManager.playEffect(this, 'sfx_menu', 0.3);
             this.selectedOption--;
+            if (this.selectedOption === 1) this.selectedOption--;
 
             if (this.selectedOption < 0) {
                 this.selectedOption =
@@ -145,6 +153,7 @@ class MainMenu extends Phaser.Scene {
 
             AudioManager.playEffect(this, 'sfx_menu', 0.3);
             this.selectedOption++;
+            if (this.selectedOption === 1) this.selectedOption++;
 
             if (this.selectedOption >= this.menuOptions.length) {
                 this.selectedOption = 0;
@@ -193,13 +202,7 @@ class MainMenu extends Phaser.Scene {
                 this.abrirPanelRegistro();
                 break;
 
-            case 1: // JUGAR EN LÍNEA
-
-                this.scene.start('Core', {
-                    score1: 0,
-                    score2: 0,
-                    isOnline: true
-                });
+            case 1: // JUGAR EN LÍNEA (próximamente)
                 break;
 
             case 2: // RANKING
@@ -416,7 +419,10 @@ class MainMenu extends Phaser.Scene {
 
         this.menuOptions.forEach((option, index) => {
 
-            if (index === this.selectedOption) {
+            if (index === 1) {
+                option.setColor('#8b94a8');
+                option.setScale(1);
+            } else if (index === this.selectedOption) {
                 option.setColor('#00ffff');
                 option.setScale(1.08);
             }
