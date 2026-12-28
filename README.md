@@ -71,7 +71,7 @@ El servidor Node.js/Express registra una conexión por pestaña del navegador. L
 
 - El cliente envía un heartbeat cada 2 segundos.
 - El servidor revisa las conexiones cada 2 segundos y elimina las que llevan 10 segundos sin enviar latidos.
-- En el menú se indica el número de clientes activos.
+- El indicador de conexión permanece visible en todas las pantallas del juego, incluidas las partidas y la pausa, y muestra el número de clientes activos. Durante la carga indica que se está conectando; al perder la conexión muestra el estado de desconexión junto a la pantalla de reconexión.
 - Si el servidor deja de responder, se bloquea la interacción y se pausan las escenas activas. Al recuperar la conexión, el cliente se registra de nuevo y continúa.
 - La falta de pulsaciones del teclado no afecta a la conexión.
 

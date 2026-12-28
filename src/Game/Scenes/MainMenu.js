@@ -181,11 +181,6 @@ class MainMenu extends Phaser.Scene {
             window.heartbeatManager.start();
         }
 
-        const estado = document.getElementById('estadoConexion');
-        estado.parentElement.hidden = false;
-        this.events.once('shutdown', () => {
-            estado.parentElement.hidden = true;
-        });
     }
 
     // Ejecutar la opción seleccionada

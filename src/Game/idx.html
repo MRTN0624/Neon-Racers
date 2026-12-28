@@ -54,6 +54,11 @@
     <div class="hud-corner bottom-right"></div>
 </div>
 
+    <!-- Indicador global, independiente de las escenas de Phaser -->
+    <div class="conexion" role="status" aria-live="polite" aria-atomic="true">
+        <p id="estadoConexion" class="conectando">CONECTANDO...</p>
+    </div>
+
     <div class="arcade-wrapper">
         
         <!-- CABECERA: Logo e indicadores retro -->
@@ -124,10 +129,6 @@
         </footer>
 
         
-        <!-- Indicador de conexion -->
-        <footer class="conexion" hidden>
-            <p id = "estadoConexion" class="desconectado">CONECTANDO...</p>
-        </footer>
 
     </div>
 
