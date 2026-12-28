@@ -111,6 +111,8 @@ app.put('/rankings/:id', (req, res) => {
 
 // Una victoria es un recurso nuevo, identificado para poder reintentar sin duplicar puntos.
 app.post('/rankings/:id/results', (req, res) => {
+    // Ruta de mantenimiento anterior. El juego registra los resultados mediante /matches.
+    if (!requireLocalAdmin(req, res)) return;
     const id = playerID(req.params.id);
     const { resultID } = req.body || {};
     if (id === null || typeof resultID !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(resultID)) {
@@ -203,6 +205,137 @@ setInterval(() => {
             connectedUsers.delete(ID);
             console.log('Cliente desconectado por timeout:', ID, '| Total:', connectedUsers.size);
         }
+    }
+}, 2000);
+
+// ==========================================
+// 3. ESTADO DE LAS PARTIDAS LOCALES
+// ==========================================
+
+function publicMatch(match) {
+    // No devolvemos el token privado de gestión de la ronda.
+    const { token, ...info } = match;
+    return info;
+}
+
+function validMatchToken(value) {
+    return typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
+}
+
+function ownsMatch(req, match) {
+    return req.get('x-match-token') === match.token;
+}
+
+app.post('/matches', (req, res) => {
+    const { id, token, clientID, playerIDs } = req.body || {};
+
+    if (!validMatchToken(id) || !validMatchToken(token) || !validID(clientID) ||
+        !Array.isArray(playerIDs) || playerIDs.length !== 2 ||
+        !playerIDs.every(player => Number.isSafeInteger(player) && player > 0) ||
+        playerIDs[0] === playerIDs[1]) {
+        return res.status(400).json({ error: 'Datos de partida inválidos' });
+    }
+    if (!connectedUsers.has(clientID)) {
+        return res.status(409).json({ error: 'Cliente no conectado' });
+    }
+    if (!playerIDs.every(player => rankingStore.find(player))) {
+        return res.status(404).json({ error: 'Jugador no registrado' });
+    }
+
+    // Repetir la creación con el mismo identificador devuelve la misma ronda.
+    const existing = rankingStore.findMatch(id);
+    if (existing) {
+        if (existing.token !== token || existing.clientID !== clientID ||
+            existing.playerIDs.some((player, index) => player !== playerIDs[index])) {
+            return res.status(409).json({ error: 'Conflicto de identificador de partida' });
+        }
+        return res.status(200).json(publicMatch(existing));
+    }
+
+    const map = ['map1', 'map2', 'map3'][Math.floor(Math.random() * 3)];
+    const match = rankingStore.createMatch({ id, token, clientID, playerIDs, map });
+    console.log('Partida creada:', id, '| Jugadores:', playerIDs.join(', '), '| Mapa:', map);
+    res.status(201).location('/matches/' + id).json(publicMatch(match));
+});
+
+app.get('/matches', (req, res) => {
+    res.json(rankingStore.listMatches().map(publicMatch));
+});
+
+app.get('/matches/:id', (req, res) => {
+    const match = rankingStore.findMatch(req.params.id);
+    if (!match) return res.status(404).json({ error: 'Partida no encontrada' });
+    res.json(publicMatch(match));
+});
+
+app.put('/matches/:id', (req, res) => {
+    const match = rankingStore.findMatch(req.params.id);
+    if (!match) return res.status(404).json({ error: 'Partida no encontrada' });
+    if (!ownsMatch(req, match)) return res.status(403).json({ error: 'Token de partida inválido' });
+
+    const { status, winnerID } = req.body || {};
+    if (status !== 'finished' || (winnerID !== null && !match.playerIDs.includes(winnerID))) {
+        return res.status(400).json({ error: 'Resultado inválido: el ganador debe participar en la partida, o ser null si hay empate' });
+    }
+
+    // Si la petición anterior llegó pero se perdió su respuesta, no sumamos otra victoria.
+    if (match.status === 'finished' && match.winnerID === winnerID) {
+        return res.status(200).json(publicMatch(match));
+    }
+    if (match.status !== 'active') {
+        return res.status(409).json({ error: 'La partida ya no está activa' });
+    }
+    if (!connectedUsers.has(match.clientID)) {
+        return res.status(409).json({ error: 'Cliente no conectado' });
+    }
+
+    const finished = rankingStore.finishMatch(match.id, winnerID);
+    console.log('Partida finalizada:', match.id, '| Ganador:', winnerID ?? 'EMPATE');
+    res.status(200).json(publicMatch(finished));
+});
+
+// DELETE cancela una partida en curso sin adjudicar una victoria.
+// Conservamos su estado como información histórica.
+app.delete('/matches/:id', (req, res) => {
+    const match = rankingStore.findMatch(req.params.id);
+    if (!match) return res.status(404).json({ error: 'Partida no encontrada' });
+    if (!ownsMatch(req, match)) return res.status(403).json({ error: 'Token de partida inválido' });
+
+    if (match.status === 'active') {
+        rankingStore.cancelMatch(match.id);
+        console.log('Partida cancelada:', match.id);
+    }
+    res.status(204).send();
+});
+
+// Una desconexión breve no cancela la partida local: el heartbeat permite recuperarla.
+// Si el cliente desaparece más de cinco minutos, cerramos la ronda huérfana.
+const abandonedMatches = new Map();
+setInterval(() => {
+    try {
+        const now = Date.now();
+        const active = new Set();
+
+        for (const match of rankingStore.listMatches()) {
+            if (match.status !== 'active') continue;
+            active.add(match.id);
+            if (connectedUsers.has(match.clientID)) {
+                abandonedMatches.delete(match.id);
+                continue;
+            }
+            if (!abandonedMatches.has(match.id)) abandonedMatches.set(match.id, now);
+            if (now - abandonedMatches.get(match.id) >= 300000) {
+                rankingStore.cancelMatch(match.id);
+                abandonedMatches.delete(match.id);
+                console.log('Partida cancelada por desconexión:', match.id);
+            }
+        }
+
+        for (const id of abandonedMatches.keys()) {
+            if (!active.has(id)) abandonedMatches.delete(id);
+        }
+    } catch (error) {
+        console.error('Error al revisar partidas abandonadas:', error.message);
     }
 }, 2000);
 

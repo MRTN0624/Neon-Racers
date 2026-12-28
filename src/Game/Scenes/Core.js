@@ -12,10 +12,15 @@ class Core extends Phaser.Scene {
 
 
     // Recuperar las puntuaciones al reiniciar la escena
-    init(data) {
+    init(data = {}) {
         this.score1 = data.score1 || 0;
         this.score2 = data.score2 || 0;
         this.isOnline = data.isOnline;
+        this.match = data.match || null;
+
+        // Los nombres se conservan en el registry también al reiniciar una ronda.
+        this.player1Name = this.registry.get('player1Name') || 'Rojo';
+        this.player2Name = this.registry.get('player2Name') || 'Azul';
     }
 
     // Inicialización y pintado inicial de objetos
@@ -66,7 +71,7 @@ class Core extends Phaser.Scene {
         // const claves = Object.keys(persona);
         // console.log(claves); // Output: ['nombre', 'edad', 'ciudad']
 
-        const selectedMap = Phaser.Math.RND.pick(mapKeys);
+        const selectedMap = this.match?.map || Phaser.Math.RND.pick(mapKeys);
 
         //const selectedMap = 'map3';
 
@@ -184,6 +189,16 @@ class Core extends Phaser.Scene {
         //---------------------------------------------->
         this.gameOverTriggered = false;  //Ha saltado el game_over?
 
+        // Si se cierra la pestaña, intentamos cancelar la ronda todavía en curso.
+        const match = this.match;
+        const onPageHide = event => {
+            if (!event.persisted && !this.gameOverTriggered && match?.status === 'active') {
+                RankingClient.cancelMatch(match, true).catch(() => {});
+            }
+        };
+        window.addEventListener('pagehide', onPageHide);
+        this.events.once('shutdown', () => window.removeEventListener('pagehide', onPageHide));
+
 
 
         // SISTEMA DE PAUSA PARA DOS JUGADORES
@@ -277,13 +292,34 @@ class Core extends Phaser.Scene {
             loop: true
         });
 
-        this.scoreText = this.add.text(720, 0, this.score1 + " - " + this.score2, {
-            fontSize: '28px',
-            color: '#ffffff',
-            fontFamily: 'PixelFont',
-        })
+        // Marcador dentro de los 24 píxeles superiores, fuera de la zona de juego.
+        const { width } = this.scale;
+        this.add.rectangle(width / 2, 12, width, 24, 0x080c20, 0.96).setDepth(10);
+        this.add.rectangle(width / 2, 12, 1, 16, 0x75849b).setDepth(11);
 
+        const scoreStyle = {
+            fontSize: '18px',
+            fontFamily: 'PixelFont, Arial, sans-serif',
+            stroke: '#080c20',
+            strokeThickness: 1
+        };
+        this.scoreText1 = this.add.text(width / 4, 12, '', {
+            ...scoreStyle, color: '#ff9a9a'
+        }).setOrigin(0.5).setDepth(11);
+        this.scoreText2 = this.add.text(width * 3 / 4, 12, '', {
+            ...scoreStyle, color: '#86c9ff'
+        }).setOrigin(0.5).setDepth(11);
 
+        this.updateScoreboard();
+
+    }
+
+    updateScoreboard() {
+        const maxWidth = this.scale.width / 2 - 32;
+        this.scoreText1.setText(this.player1Name + ': ' + this.score1);
+        this.scoreText2.setText(this.player2Name + ': ' + this.score2);
+        fitPlayerText(this.scoreText1, maxWidth);
+        fitPlayerText(this.scoreText2, maxWidth);
     }
 
     update(time, delta) {
@@ -448,15 +484,18 @@ function createPlayer(scene, x, y, key, startDirection, startAngle, controls, tr
     player.lastInput = new Date();
     return player;
 }
-function updateScore(scene, player1Win) {
-    if (player1Win == true) {
-        scene.score1 += 1;
-        // guardarPuntuacionRanking(scene.player1Name, scene.score1);
-    }
-    else {
-        scene.score2 += 1;
-        //guardarPuntuacionRanking(scene.player2Name, scene.score2);
-    }
-    scene.scoreText.setText(scene.score1 + " - " + scene.score2);
+// Ajusta etiquetas largas sin recortar el nickname ni invadir la otra mitad del marcador.
+function fitPlayerText(label, maxWidth) {
+    label.setScale(1);
+    if (label.width > maxWidth) label.setScale(maxWidth / label.width);
+    return label;
 }
 
+function updateScore(scene, player1Win) {
+    if (player1Win === true) {
+        scene.score1 += 1;
+    } else {
+        scene.score2 += 1;
+    }
+    scene.updateScoreboard();
+}

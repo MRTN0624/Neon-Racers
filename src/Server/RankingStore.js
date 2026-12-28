@@ -10,8 +10,11 @@ export class RankingStore {
             ? JSON.parse(readFileSync(file, 'utf8'))
             : { nextID: 1, rankings: [], results: {} };
 
+        // Los archivos de datos de la fase anterior no tenían partidas.
+        this.data.matches ??= [];
+
         if (!Array.isArray(this.data.rankings) || !Number.isSafeInteger(this.data.nextID) ||
-            !this.data.results || typeof this.data.results !== 'object') {
+            !this.data.results || typeof this.data.results !== 'object' || !Array.isArray(this.data.matches)) {
             throw new Error('El fichero de rankings no tiene el formato esperado');
         }
     }
@@ -86,6 +89,69 @@ export class RankingStore {
         data.results[key] = true;
         this.save(data);
         return { player, created: true };
+    }
+
+    listMatches() {
+        return this.data.matches;
+    }
+
+    findMatch(id) {
+        return this.data.matches.find(match => match.id === id);
+    }
+
+    createMatch({ id, token, clientID, playerIDs, map }) {
+        const data = structuredClone(this.data);
+        const now = new Date().toISOString();
+
+        // Una pestaña solo juega una ronda activa. Reiniciar cancela la anterior.
+        for (const match of data.matches) {
+            if (match.clientID === clientID && match.status === 'active') {
+                match.status = 'cancelled';
+                match.endedAt = now;
+            }
+        }
+
+        const match = {
+            id, token, clientID, playerIDs, map, status: 'active',
+            winnerID: null, startedAt: now, endedAt: null
+        };
+        data.matches.push(match);
+        this.save(data);
+        return match;
+    }
+
+    finishMatch(id, winnerID) {
+        const data = structuredClone(this.data);
+        const match = data.matches.find(match => match.id === id);
+
+        if (!match || match.status !== 'active') throw new Error('Partida no activa');
+        if (winnerID !== null && !match.playerIDs.includes(winnerID)) throw new Error('Ganador inválido');
+
+        match.status = 'finished';
+        match.winnerID = winnerID;
+        match.endedAt = new Date().toISOString();
+
+        if (winnerID !== null) {
+            const player = data.rankings.find(player => player.id === winnerID);
+            if (!player || !Number.isSafeInteger(player.score + 1)) throw new Error('Puntuación inválida');
+            player.score++;
+            data.results['match:' + id] = true;
+        }
+
+        // Guardamos estado y puntuación juntos: no puede registrarse dos veces la misma victoria.
+        this.save(data);
+        return match;
+    }
+
+    cancelMatch(id) {
+        const current = this.findMatch(id);
+        if (!current || current.status !== 'active') return current;
+        const data = structuredClone(this.data);
+        const match = data.matches.find(match => match.id === id);
+        match.status = 'cancelled';
+        match.endedAt = new Date().toISOString();
+        this.save(data);
+        return match;
     }
 
     resetScores() {

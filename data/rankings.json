@@ -1,5 +1,5 @@
 {
-  "nextID": 3,
+  "nextID": 5,
   "rankings": [
     {
       "id": 1,
@@ -12,10 +12,25 @@
       "name": "j",
       "score": 0,
       "timestamp": "2026-12-28T11:52:08.643Z"
+    },
+    {
+      "id": 3,
+      "name": "Martín",
+      "score": 0,
+      "timestamp": "2026-12-28T12:38:23.636Z"
+    },
+    {
+      "id": 4,
+      "name": "Adriel",
+      "score": 0,
+      "timestamp": "2026-12-28T12:38:23.636Z"
     }
   ],
   "results": {
     "1:67ee7612f6ee1316bc97701ddb1c379e": true,
-    "2:99bb98922208c4facdb2ff9392c56c73": true
+    "2:99bb98922208c4facdb2ff9392c56c73": true,
+    "1:086b9d79c477827a87de9426668e5462": true,
+    "4:ea8cb93957cc4fe474668b56ab6d44ea": true,
+    "3:f1e8bba4ab4e494655cb9e58d26afc8f": true
   }
 }

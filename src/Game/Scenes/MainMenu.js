@@ -369,11 +369,19 @@ class MainMenu extends Phaser.Scene {
                 this.registry.set('player1ID', players[0].id);
                 this.registry.set('player2ID', players[1].id);
 
+                // El servidor registra la ronda y selecciona su escenario.
+                const match = await RankingClient.startMatch(this.registry);
+                if (this.panelRegistro !== capa || !window.heartbeatManager.connected) {
+                    RankingClient.cancelMatch(match).catch(console.error);
+                    throw new Error('No se pudo iniciar la ronda. Inténtalo de nuevo.');
+                }
+
                 this.cerrarPanelRegistro();
                 this.scene.start('Core', {
                     score1: 0,
                     score2: 0,
-                    isOnline: false
+                    isOnline: false,
+                    match
                 });
             } catch (err) {
                 error.textContent = 'No se pudo registrar: ' + err.message;

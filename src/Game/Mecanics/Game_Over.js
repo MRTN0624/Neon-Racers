@@ -14,24 +14,31 @@ function showGameOver(scene, player1, player2) {
     // Reproducimos la música de victoria
     scene.gameOverMusic.play();
 
-    let result;
+    const draw = !player1.alive && !player2.alive;
+    const winnerName = !player1.alive ? scene.player2Name : scene.player1Name;
+    const winnerColor = !player1.alive ? '#86c9ff' : '#ff9a9a';
 
-    if (!player1.alive && !player2.alive) {
-        result = "¡EMPATE!";
-    }
-    else if (!player1.alive) {
-        result = "¡JUGADOR 2 HA GANADO!";
-    }
-    else if (!player2.alive) {
-        result = "¡JUGADOR 1 HA GANADO!";
-    }
+    // Fondo oscuro para que el resultado destaque sobre cualquiera de los mapas.
+    scene.add.rectangle(400, 260, 640, 142, 0x080c20, 0.95)
+        .setStrokeStyle(1, 0x64748b).setDepth(19);
 
-    // Mostramos el resultado
-    scene.add.text(400, 260, result, {
+    const resultStyle = {
         fontSize: '32px',
         color: '#ffffff',
-        fontFamily: 'PixelFont',
-    }).setOrigin(0.5).setDepth(20);
+        fontFamily: 'PixelFont, Arial, sans-serif',
+        align: 'center'
+    };
+
+    if (draw) {
+        scene.add.text(400, 250, '¡EMPATE!', resultStyle).setOrigin(0.5).setDepth(20);
+    } else {
+        // El nickname va en su propia línea, para que se lea incluso si es largo.
+        const name = scene.add.text(400, 227, winnerName, {
+            ...resultStyle, color: winnerColor
+        }).setOrigin(0.5).setDepth(20);
+        fitPlayerText(name, 590);
+        scene.add.text(400, 267, '¡HA GANADO!', resultStyle).setOrigin(0.5).setDepth(20);
+    }
 
     let transitioning = false;
 
@@ -39,26 +46,44 @@ function showGameOver(scene, player1, player2) {
     const winnerID = !player1.alive && player2.alive
         ? scene.registry.get('player2ID')
         : !player2.alive && player1.alive ? scene.registry.get('player1ID') : null;
-    const resultID = RankingClient.createResultID();
-    let saved = !winnerID || scene.isOnline;
+    let saved = scene.isOnline;
     let saving = null;
-    const saveStatus = scene.add.text(400, 305, '', {
+    const saveStatus = scene.add.text(400, 306, '', {
         fontFamily: 'PixelFont', fontSize: '13px', color: '#ffffff'
     }).setOrigin(0.5).setDepth(20);
 
     function saveRound() {
         if (saved) return Promise.resolve(true);
         if (saving) return saving;
-        saveStatus.setText('Guardando puntuación...');
-        saving = RankingClient.saveVictory(winnerID, resultID)
+        saveStatus.setText('Registrando resultado...');
+        fitPlayerText(saveStatus, 590);
+        saving = RankingClient.finishMatch(scene.match, winnerID ?? null)
             .then(() => {
                 saved = true;
-                saveStatus.setText('Victoria guardada');
+                saveStatus.setText(winnerID ? 'Victoria guardada' : 'Empate registrado');
+                fitPlayerText(saveStatus, 590);
                 return true;
             })
-            .catch(error => {
-                console.error('Error al guardar la victoria:', error);
+            .catch(async error => {
+                // Si la ronda caducó durante una caída prolongada, no podemos adjudicar puntos.
+                if (error.status === 409) {
+                    try {
+                        const match = await RankingClient.getMatch(scene.match);
+                        if (match.status === 'cancelled') {
+                            Object.assign(scene.match, match);
+                            if (winnerID === scene.registry.get('player1ID')) scene.score1 = Math.max(0, scene.score1 - 1);
+                            else if (winnerID === scene.registry.get('player2ID')) scene.score2 = Math.max(0, scene.score2 - 1);
+                            scene.updateScoreboard();
+                            saved = true;
+                            saveStatus.setText('Ronda cancelada: no puntúa');
+                            fitPlayerText(saveStatus, 590);
+                            return true;
+                        }
+                    } catch (_) { /* Se puede reintentar después de reconectar. */ }
+                }
+                console.error('Error al guardar el resultado:', error);
                 saveStatus.setText('No se guardó. Pulsa ENTER o ESC para reintentar.');
+                fitPlayerText(saveStatus, 590);
                 return false;
             })
             .finally(() => { saving = null; });
@@ -74,13 +99,21 @@ function showGameOver(scene, player1, player2) {
             transitioning = false;
             return;
         }
-        fadeOutVictoryMusic(scene, () => {
-            scene.scene.restart({
-                score1: scene.score1,
-                score2: scene.score2,
-                isOnline: scene.isOnline
+        try {
+            const match = await RankingClient.startMatch(scene.registry);
+            fadeOutVictoryMusic(scene, () => {
+                scene.scene.restart({
+                    score1: scene.score1,
+                    score2: scene.score2,
+                    isOnline: scene.isOnline,
+                    match
+                });
             });
-        });
+        } catch (error) {
+            transitioning = false;
+            saveStatus.setText('No se pudo iniciar la siguiente ronda. Reintenta.');
+            fitPlayerText(saveStatus, 590);
+        }
     };
 
     const volverAlMenu = async () => {

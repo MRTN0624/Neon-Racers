@@ -5,6 +5,8 @@ class PauseMenu extends Phaser.Scene {
 
     create() {
         const core = this.scene.get('Core');
+        this.transitioning = false;
+        this.errorText = this.add.text(400, 490, '', { fontFamily: 'PixelFont', fontSize: '13px', color: '#ff7777' }).setOrigin(0.5).setDepth(10);
 
         // Pausar la música de la partida
         if (core.gameplayMusic && core.gameplayMusic.isPlaying) {
@@ -71,11 +73,21 @@ class PauseMenu extends Phaser.Scene {
             text.on('pointerdown', option.action);
         });
 
-        // Instrucciones de los dos jugadores
-        this.add.text(400, 530, 'Q / P: CONTINUAR', {
-            fontFamily: 'PixelFont',
-            fontSize: '17px',
-            color: '#ff66ff'
+        // Instrucciones de reanudación asociadas a los nicknames de cada jugador.
+        const pauseStyle = {
+            fontFamily: 'PixelFont, Arial, sans-serif',
+            fontSize: '16px'
+        };
+        const hint1 = this.add.text(200, 530, core.player1Name + ': Q', {
+            ...pauseStyle, color: '#ff9a9a'
+        }).setOrigin(0.5);
+        const hint2 = this.add.text(600, 530, core.player2Name + ': P', {
+            ...pauseStyle, color: '#86c9ff'
+        }).setOrigin(0.5);
+        fitPlayerText(hint1, 350);
+        fitPlayerText(hint2, 350);
+        this.add.text(400, 558, 'PULSA Q O P PARA CONTINUAR', {
+            ...pauseStyle, color: '#ffffff'
         }).setOrigin(0.5);
 
         // Jugador 1: Q
@@ -95,6 +107,7 @@ class PauseMenu extends Phaser.Scene {
 
     // Reanudar la partida
     continueGame() {
+        if (this.transitioning) return;
         const core = this.scene.get('Core');
 
         if (core.gameplayMusic && core.gameplayMusic.isPaused) {
@@ -106,35 +119,37 @@ class PauseMenu extends Phaser.Scene {
     }
 
     // Reiniciar la partida
-    restartGame() {
+    async restartGame() {
+        if (this.transitioning) return;
+        this.transitioning = true;
         const core = this.scene.get('Core');
 
-        // Detener los sonidos de la partida anterior
-        if (core.gameplayMusic) {
-            core.gameplayMusic.stop();
-        }
+        try {
+            // Crear otra ronda cancela automáticamente la anterior en el servidor.
+            const match = await RankingClient.startMatch(core.registry);
+            if (core.match) core.match.status = 'cancelled';
 
-        if (core.gameOverMusic) {
-            core.gameOverMusic.stop();
+            this.scene.stop('Core');
+            this.scene.start('Core', { score1: 0, score2: 0, isOnline: false, match });
+        } catch (error) {
+            this.errorText.setText('No se pudo reiniciar. Inténtalo de nuevo.');
+            this.transitioning = false;
         }
-
-        this.scene.stop('Core');
-        this.scene.start('Core');
     }
 
     // Volver al menú principal
-    goToMenu() {
+    async goToMenu() {
+        if (this.transitioning) return;
+        this.transitioning = true;
         const core = this.scene.get('Core');
 
-        if (core.gameplayMusic) {
-            core.gameplayMusic.stop();
+        try {
+            await RankingClient.cancelMatch(core.match);
+            this.scene.stop('Core');
+            this.scene.start('MainMenu');
+        } catch (error) {
+            this.errorText.setText('No se pudo cancelar la ronda. Inténtalo de nuevo.');
+            this.transitioning = false;
         }
-
-        if (core.gameOverMusic) {
-            core.gameOverMusic.stop();
-        }
-        
-        this.scene.stop('Core');
-        this.scene.start('MainMenu');
     }
 }

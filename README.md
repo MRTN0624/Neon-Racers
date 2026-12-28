@@ -96,7 +96,7 @@ Las peticiones POST y PUT correctas devuelven un JSON con el ID, el número de c
 
 ### Usuarios y ranking
 
-El formulario de nicknames realiza un login sin contraseña mediante REST. Se reutiliza el ID de un nickname existente sin distinguir mayúsculas de minúsculas. Cada victoria local se registra inmediatamente al terminar la ronda. Los empates no suman puntos.
+El formulario de nicknames realiza un login sin contraseña mediante REST. Se reutiliza el ID de un nickname existente sin distinguir mayúsculas de minúsculas. Cada ronda local se registra en el servidor antes de comenzar y se finaliza al terminar. Los empates no suman puntos.
 
 | Método | Ruta | Función |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ El formulario de nicknames realiza un login sin contraseña mediante REST. Se re
 | GET | `/rankings/:id` | Consulta un jugador. |
 | POST | `/rankings` | Crea un registro manual (solo localhost) con `{"name":"Rojo","score":0}`. Devuelve 201 o 409 si existe. |
 | PUT | `/rankings/:id` | Sustituye el nombre y la puntuación (solo localhost) con el mismo formato JSON. |
-| POST | `/rankings/:id/results` | Registra una victoria con `{"resultID":"identificador-de-ronda"}`. Repetir el ID de resultado no suma otra victoria. |
+| POST | `/rankings/:id/results` | Ruta de mantenimiento anterior (solo localhost). Las victorias del juego se registran mediante `PUT /matches/:id`. |
 | DELETE | `/rankings` | Reinicia todas las puntuaciones a cero, conservando los nicknames (solo localhost). |
 
 Los nicknames tienen entre 1 y 15 caracteres y las puntuaciones son números enteros no negativos. Las respuestas de error usan JSON y estados HTTP 400, 404, 409 o 500. Los datos se guardan automáticamente en `data/rankings.json` y se recuperan al reiniciar Node.js. Es un login por nickname para la práctica, no un sistema de autenticación con contraseña.
@@ -113,6 +113,22 @@ Los nicknames tienen entre 1 y 15 caracteres y las puntuaciones son números ent
 En la interfaz de Ranking, «BORRAR RANKING» permite reiniciar la clasificación previa confirmación. Los jugadores con cero victorias no aparecen en el Top 10. El servidor comprueba la dirección TCP real: las operaciones administrativas POST y PUT sobre el ranking y DELETE global solo se permiten en localhost/127.0.0.1 y desde el mismo origen cuando se usan en el navegador; otras peticiones reciben 403. Esto es una protección para el entorno local de la práctica, no un sistema de administración autenticado para producción. No debe exponerse directamente mediante un proxy público.
 
 Se puede ejecutar `npm test` para comprobar la persistencia, la reutilización de nicknames, los resultados duplicados y la semántica de PUT.
+
+### Gestión del estado de partidas
+
+Antes de empezar cada ronda local, el servidor crea una partida con sus dos participantes, selecciona el mapa y guarda el estado `active`. Al terminar valida que el ganador sea uno de los participantes (o `null` en caso de empate) y guarda el resultado y la puntuación juntos en `data/rankings.json`. Un resultado repetido no incrementa de nuevo la puntuación. El reinicio o abandono cancela una ronda activa; una caída breve mantiene la partida durante la reconexión y una ausencia de más de cinco minutos la cancela.
+
+| Método | Ruta | Función |
+| --- | --- | --- |
+| POST | `/matches` | Crea una ronda. Cuerpo: `{"id":"id-de-32-hex","token":"token-de-32-hex","clientID":"id-conectado","playerIDs":[1,2]}`. Devuelve 201 o 200 si se repite. |
+| GET | `/matches` | Lista las partidas con sus estados, jugadores, mapa y resultado. |
+| GET | `/matches/:id` | Consulta una partida concreta. |
+| PUT | `/matches/:id` | Finaliza la ronda con `{"status":"finished","winnerID":1}` o `winnerID:null`. |
+| DELETE | `/matches/:id` | Cancela una partida activa sin sumar puntos y conserva su historial. |
+
+PUT y DELETE requieren el token privado de ronda en la cabecera `X-Match-Token`, que no se incluye en ninguna respuesta de consulta. Los IDs de participantes y estados se validan en el servidor. Las físicas y colisiones siguen ejecutándose localmente en Phaser; la sincronización multijugador y la autoridad completa del juego en red corresponden a la fase 4.
+
+Para comprobar una partida, abrir `http://localhost:8080/matches`, iniciar una ronda, actualizar el JSON y verificar el estado activo; terminarla o reiniciarla y volver a consultar el estado. Las pruebas de `npm test` comprueban también la persistencia, la validación del ganador, los empates, las cancelaciones y el guardado único de resultados.
 
 ## Ejecución del juego en un servidor local
 

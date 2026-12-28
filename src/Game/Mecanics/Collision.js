@@ -145,7 +145,7 @@ function resolveCollision(scene, player1, player2, collisionType) {
             createExplosion(scene, player1);
             player1.destroy(); // Se destruye la moto 1
 
-            console.log("Jugador 2 ha ganado");
+            console.log(scene.player2Name + " ha ganado");
             updateScore(scene, false);
         }
 
@@ -155,7 +155,7 @@ function resolveCollision(scene, player1, player2, collisionType) {
             createExplosion(scene, player2);
             player2.destroy(); // Se destruye la moto 2
 
-            console.log("Jugador 1 ha ganado");
+            console.log(scene.player1Name + " ha ganado");
             updateScore(scene, true);
         }
 
@@ -173,7 +173,7 @@ function resolveCollision(scene, player1, player2, collisionType) {
         createExplosion(scene, player1);
         player1.destroy(); // Se destruye la moto 1
 
-        console.log("Jugador 2 ha ganado");
+        console.log(scene.player2Name + " ha ganado");
         updateScore(scene, false);
     }
 
@@ -186,7 +186,7 @@ function resolveCollision(scene, player1, player2, collisionType) {
         createExplosion(scene, player2);
         player2.destroy(); // Se destruye la moto 2
 
-        console.log("Jugador 1 ha ganado");
+        console.log(scene.player1Name + " ha ganado");
         updateScore(scene, true);
     }
 
