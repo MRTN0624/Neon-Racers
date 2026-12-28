@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/Neon_Racers_Logo_Transparent.png" alt="Logotipo de Neon Racers" width="400">
+  <img src="src/img/Neon_Racers_Logo_Transparent.png" alt="Logotipo de Neon Racers" width="400">
 </p>
 
 # Neon Racers
@@ -13,13 +13,17 @@ Neon Racers es un juego en 2D con vista cenital inspirado en el Tron clásico. D
 
 ## Jugar a Neon Racers
 
-Puedes jugar directamente desde el navegador sin necesidad
-de descargar el repositorio.
+### Fase 2: demostración en GitHub Pages
 
-[Jugar a Neon Racers](https://mrtn0624.github.io/Neon-Racers/Game/idx.html)
+[Demostración de Neon Racers (fase 2)](https://mrtn0624.github.io/Neon-Racers/Game/idx.html)
 
-**Nota:** La versión correspondiente a la fase 2 permite
-jugar en modo multijugador local.
+La fase 2 permite jugar en modo multijugador local sin servidor. Para conservar esta demostración, GitHub Pages debe publicar la versión estática de esa fase.
+
+### Fase 3: versión cliente-servidor
+
+La fase 3 necesita Node.js y Express para la API REST, el ranking y las conexiones. GitHub Pages solo aloja archivos estáticos y no ejecuta el servidor de la fase 3. Para jugar a la versión actual, seguir las instrucciones de [ejecución del servidor local](#ejecución-del-juego-en-un-servidor-local).
+
+Para publicar la fase 3 en Internet será necesario alojar el servidor Node.js en un servicio compatible y configurar un almacenamiento persistente. El despliegue público queda pendiente; no es necesario para ejecutar la práctica en local.
 
 ## Equipo de desarrollo
 

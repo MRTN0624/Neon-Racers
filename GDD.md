@@ -30,7 +30,7 @@ Neon Racers es un juego de PVP para dos jugadores en el que los jugadores tienen
 * Característica diferencial 4: Power-Ups de congelar al otro jugador.
 * Característica diferencial 5: Power-Ups de traza aumentada.
 
- <img src="img/Promotional_Image.jpg" alt="Imagen Promocional de Neon Racers" width="800" height = "600">  
+ <img src="src/img/Promotional_Image.jpg" alt="Imagen Promocional de Neon Racers" width="800" height = "600">  
 Figura 1. Imagen promocional del juego.
 
 
@@ -106,9 +106,9 @@ El escenario representa una arena de combate futurista con vista cenital, inspir
 2. Zona Roja: El fondo es negro con bordes rojos.  
 3. Zona Naranja: El fondo es negro con bordes naranjas.
 
-<img src="img/Maps/Mapa.jpg" alt="Mapa1" width="400"> 
-<img src="img/Maps/Mapa2.jpg" alt="Mapa2" width="400"> 
-<img src="img/Maps/Mapa3.jpg" alt="Mapa3" width="400"> 
+<img src="src/img/Maps/Mapa.jpg" alt="Mapa1" width="400"> 
+<img src="src/img/Maps/Mapa2.jpg" alt="Mapa2" width="400"> 
+<img src="src/img/Maps/Mapa3.jpg" alt="Mapa3" width="400"> 
 Figura 2. Escenarios.
 
 ## 4\. Narrativa
@@ -121,7 +121,7 @@ En el Madrid distópico de 2043, el *Neon Circuit* de Gran Vía es el espectácu
 
 #### Carlos (Jugador 1\)
 
-<img src="img/Characters/Character1.png" alt="Jugador 1 Diseño" width="400"> 
+<img src="src/img/Characters/Character1.png" alt="Jugador 1 Diseño" width="400"> 
 
 * Edad y origen: 29 años. Francés con raíces alemanas.  
 * Personalidad: Narcisista, impulsivo y con un ego desproporcionado.  
@@ -130,7 +130,7 @@ En el Madrid distópico de 2043, el *Neon Circuit* de Gran Vía es el espectácu
 
 #### Javier (Jugador 2\)
 
-<img src="img/Characters/Character2.jpg" alt="Jugador 2 Diseño" width="400"> 
+<img src="src/img/Characters/Character2.jpg" alt="Jugador 2 Diseño" width="400"> 
 
 * Edad / origen: 33 años. Español con raíces nigerianas.  
 * Personalidad: Humilde, metódico y trabajador.  
@@ -142,7 +142,7 @@ En el Madrid distópico de 2043, el *Neon Circuit* de Gran Vía es el espectácu
 ## 5\. Imagen y diseño visual
 
 ### 5.1. Logotipo
-<img src="img/Neon_Racers_Logo_Transparent.png" alt="Logotipo de Neon Racers" width="400">    
+<img src="src/img/Neon_Racers_Logo_Transparent.png" alt="Logotipo de Neon Racers" width="400">    
 Figura 3. Logotipo del juego. Tipografía: Display Futurista, de trazos angulares Concepto: Inspirada en las fuentes clásicas de la ciencia ficción y videojuegos cyberpunk de los años 80, utilizando el contraste de neón brillante sobre la oscuridad.
 
 ### 5.2. Estilo visual
@@ -152,7 +152,7 @@ El juego utiliza un estilo Retro Wave.
 
 ### 5.3. Uso de colores
 
-<img src="img/Paleta de color.jpg" alt="Paleta De Colores Neon Racers" width="400">  
+<img src="src/img/Paleta de color.jpg" alt="Paleta De Colores Neon Racers" width="400">  
 Figura 4. Paleta de colores del juego.
 
 * Fondo (\#030504 ): Negro, con líneas rojas neón, azules neón y naranjas neón (según el mapa).  
@@ -169,22 +169,22 @@ Figura 4. Paleta de colores del juego.
 
 ### 5.5. Inspiración artística y cultural
 
-<img src="img/MoodBoard.png" alt="Foto del moodboard general" width="800"> 
+<img src="src/img/MoodBoard.png" alt="Foto del moodboard general" width="800"> 
 Figura 5. Moodboard con las referencias visuales.
 
 - Tron Legacy (2010) (película): Ciencia ficción/Acción.
-   <img src="img/tronlegacy_lightcycle.jpg" alt="Tron Legacy foto" width="800">
-   <img src="img/tronlegacy_lightcycle2.jpg" alt="Tron Legacy foto" width="800">
-   <img src="img/tronlegacy_lightcyle1.jpg" alt="Tron Legacy foto" width="800">
+   <img src="src/img/tronlegacy_lightcycle.jpg" alt="Tron Legacy foto" width="800">
+   <img src="src/img/tronlegacy_lightcycle2.jpg" alt="Tron Legacy foto" width="800">
+   <img src="src/img/tronlegacy_lightcyle1.jpg" alt="Tron Legacy foto" width="800">
 - Retro wave (referencia cultural): nostalgia de la cultura pop y la tecnología de los años 80\.
-   <img src="img/synthwave_ocean.jpg" alt="Foto de un oceano estilo retro synthwave" width="800">
-   <img src="img/dark_synthwave.jpg" alt="Foto estilo dark synthwave" width="800">
+   <img src="src/img/synthwave_ocean.jpg" alt="Foto de un oceano estilo retro synthwave" width="800">
+   <img src="src/img/dark_synthwave.jpg" alt="Foto estilo dark synthwave" width="800">
 - Tron (1982) (película): Acción
-   <img src="img/tronOriginal.jpg" alt="Foto película tron 1982" width="800">
-   <img src="img/tronOriginalMoviePoster.jpg" alt="Foto película tron 1982" width="800">
+   <img src="src/img/tronOriginal.jpg" alt="Foto película tron 1982" width="800">
+   <img src="src/img/tronOriginalMoviePoster.jpg" alt="Foto película tron 1982" width="800">
 ### 5.6. Bocetos de personajes y pantallas
 
-<img src="img/Characters.jpg" alt="BocetosPersonajes" width="800">
+<img src="src/img/Characters.jpg" alt="BocetosPersonajes" width="800">
 
 Los bocetos de los personajes se encuentran en el apartado [4.2](#42-personajes) y los de las pantallas en el apartado [7.1](#71-pantallas).
 
@@ -218,34 +218,34 @@ Hay efectos específicos de navegación y selección en el menú, recogida de ob
 
 #### Menú principal  
 
-<img src="img/Menu_Principal.jpg" alt="MenuPrincipal" width="400">
+<img src="src/img/Menu_Principal.jpg" alt="MenuPrincipal" width="400">
 Figura 6. Boceto del menú principal. La versión de la fase 2 incluye jugar en local, jugar en línea (opción prevista para fases posteriores), opciones, ayuda, créditos y salir.
 
 #### Pantalla de juego (HUD)  
 
-<img src="img/Interfaz.jpg" alt="HUD" width="400">
+<img src="src/img/Interfaz.jpg" alt="HUD" width="400">
 Figura 7. Boceto de la pantalla de juego. La versión actual muestra la arena, las motos, las estelas, los objetos y el marcador de victorias. 
 
 #### Ayuda y créditos 
 
-<img src="img/Ayuda.jpg" alt="HUD" width="400">
-<img src="img/Creditos.jpg" alt="HUD" width="400">
+<img src="src/img/Ayuda.jpg" alt="HUD" width="400">
+<img src="src/img/Creditos.jpg" alt="HUD" width="400">
 Figura 8. Ayuda (izquierda) y créditos (derecha).
 
 #### Ajustes y fin de partida
 
-<img src="img/Ajustes.jpg" alt="HUD" width="400">
-<img src="img/FinDePartida.jpg" alt="HUD" width="400">
+<img src="src/img/Ajustes.jpg" alt="HUD" width="400">
+<img src="src/img/FinDePartida.jpg" alt="HUD" width="400">
 Figura 9. Bocetos de ajustes (izquierda) y fin de partida (derecha). Los ajustes permiten regular y silenciar el audio. Al terminar una partida se muestra el resultado y se puede volver a jugar o regresar al menú principal.
 
 #### Pantalla de carga
 
-<img src="img/PantallaDeCarga.jpg" alt="Pantalla de carga" width="400">
+<img src="src/img/PantallaDeCarga.jpg" alt="Pantalla de carga" width="400">
 Figura 10. La pantalla de carga prepara los recursos gráficos y sonoros antes de mostrar el menú principal.
 
 #### Menú de pausa
 
-<img src="img/Pausa.jpg" alt="Menú de pausa" width="400">
+<img src="src/img/Pausa.jpg" alt="Menú de pausa" width="400">
 Figura 11. Menú de pausa. Se superpone a la pantalla de juego y detiene la partida y su música. Se activa mediante la tecla Q (jugador 1) o P (jugador 2). Permite continuar la partida, reiniciarla (reiniciando el marcador de victorias) o regresar al menú principal. También se puede reanudar la partida pulsando Q o P.
 
 ### 7.2. Diagrama de flujo
