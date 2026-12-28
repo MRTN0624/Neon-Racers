@@ -10,7 +10,6 @@
 6. [Sonido](#6-sonido)
 7. [Interfaz y diagrama de flujo](#7-interfaz-y-diagrama-de-flujo)
 8. [Comunicación y marketing](#8-comunicación-y-marketing)
-9. [Referencias](#9-referencias)
 
 ---
 
@@ -280,9 +279,3 @@ Figura 12. Diagrama de flujo entre pantallas.
 * Calendario: Devlog semanal en Youtube y posts cada 2 o 3 días en X e Instagram. Lanzamiento el 15 de abril de 2027\.  
 * Material: tráiler, capturas, GIF de jugabilidad, press kit.  
 * Eslogan: “Neon Racers, donde y cuando quieras”.
-
----
-
-## 9\. Referencias
-
-Las referencias artísticas y visuales del proyecto se recogen en el [apartado 5.5](#55-inspiración-artística-y-cultural).

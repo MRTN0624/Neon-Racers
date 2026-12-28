@@ -43,7 +43,6 @@ Apartados principales:
 - [Sonido](GDD.md#6-sonido)
 - [Interfaz y diagrama de flujo](GDD.md#7-interfaz-y-diagrama-de-flujo)
 - [Comunicación y marketing](GDD.md#8-comunicación-y-marketing)
-- [Referencias](GDD.md#9-referencias)
 
 ---
 
@@ -157,5 +156,5 @@ Los objetos especiales se activan automáticamente al recogerlos.
 | :--- | :--- | :--- |
 | Fase 1 | Equipo, temática y GDD | ✅ Entregada ([tag fase-1](https://github.com/MRTN0624/Neon-Racers/tree/fase-1)) |
 | Fase 2 | Juego en local | ✅ Entregada ([tag fase-2](https://github.com/MRTN0624/Neon-Racers/tree/fase-2)) |
-| Fase 3 | API REST | ✅ Entregada ([tag fase-3](https://github.com/MRTN0624/Neon-Racers/tree/fase-3)) |
+| Fase 3 | API REST | ✅ Completada |
 | Fase 4 | WebSockets | ⏳ Pendiente |
