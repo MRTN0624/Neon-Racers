@@ -8,6 +8,7 @@ class MainMenu extends Phaser.Scene {
     create() {
 
         this.panelRegistro = null;
+        this.exiting = false;
         // Eliminamos el panel HTML si abandonamos la escena.
         this.events.once('shutdown', this.cerrarPanelRegistro, this);
 
@@ -189,7 +190,7 @@ class MainMenu extends Phaser.Scene {
 
     // Ejecutar la opción seleccionada
     executeSelectedOption() {
-        if (this.panelRegistro || !window.heartbeatManager?.connected) return;
+        if (this.panelRegistro || this.exiting || !window.heartbeatManager?.connected) return;
 
 
         //Los registery me permiten almacenar un dato global para que pueda ser compartido
@@ -222,8 +223,26 @@ class MainMenu extends Phaser.Scene {
                 break;
 
             case 6: // SALIR
-                window.close();
+                this.salirDelJuego();
                 break;
+        }
+    }
+
+    // El navegador no permite cerrar una pestaña abierta manualmente con window.close().
+    // Salimos a una página sin Phaser, después de desconectar esta sesión.
+    async salirDelJuego() {
+        if (this.exiting) return;
+        this.exiting = true;
+        this.input.enabled = false;
+        this.input.keyboard.enabled = false;
+        this.menuOptions[6].setText('SALIENDO...');
+        this.sound.stopAll();
+
+        try {
+            await window.heartbeatManager?.disconnect();
+        } finally {
+            this.game.destroy(true);
+            window.location.replace('exit.html');
         }
     }
 

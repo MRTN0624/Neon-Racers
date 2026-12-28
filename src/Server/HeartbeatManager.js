@@ -11,6 +11,8 @@ class HeartbeatManager {
         this.registered = false;
         this.running = false;
         this.sending = false;
+        this.exiting = false;
+        this.pendingHeartbeat = null;
         this.clients = new Set();
         this.pausedScenes = [];
         this.pausedSounds = [];
@@ -23,10 +25,14 @@ class HeartbeatManager {
     }
 
     start() {
-        if (this.running) return;
+        if (this.running || this.exiting) return;
         this.running = true;
-        this.sendHeartbeat();
-        this.interval = setInterval(() => this.sendHeartbeat(), 2000);
+        const tick = () => {
+            if (!this.running || this.sending) return;
+            this.pendingHeartbeat = this.sendHeartbeat();
+        };
+        tick();
+        this.interval = setInterval(tick, 2000);
     }
 
     async request(url, options = {}) {
@@ -60,7 +66,7 @@ class HeartbeatManager {
             if (this.registered) {
                 response = await this.request('/player/' + this.playerID, { method: 'PUT' });
                 // Si el servidor reinició o caducó nuestro ID, nos registramos otra vez.
-                if (response.status === 404) response = await this.register();
+                if (response.status === 404 && this.running) response = await this.register();
             } else {
                 response = await this.register();
             }
@@ -137,7 +143,27 @@ class HeartbeatManager {
         this.pausedSounds = [];
     }
 
+    // Salida voluntaria: esperamos el latido en curso antes de enviar el DELETE.
+    // Así no puede registrarse otra vez el cliente después de desconectarlo.
+    async disconnect() {
+        if (this.exiting) return;
+        this.exiting = true;
+        this.running = false;
+        this.registered = false;
+        this.connected = false;
+        clearInterval(this.interval);
+        await this.pendingHeartbeat;
+
+        try {
+            await this.request('/player/' + this.playerID, { method: 'DELETE', keepalive: true });
+        } catch (error) {
+            // Si el servidor no responde, caducará el cliente por falta de latidos.
+            console.warn('No se pudo notificar la salida:', error.message);
+        }
+    }
+
     stop() {
+        if (!this.running) return;
         this.running = false;
         this.registered = false;
         this.connected = false;

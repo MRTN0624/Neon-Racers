@@ -141,6 +141,8 @@ El juego está desarrollado con Phaser 3 y requiere Node.js para servir el clien
 
 Para comprobar las conexiones, abrir el juego en dos pestañas, cerrar una y comprobar que el contador baja. Detener Node.js con Ctrl+C y volver a ejecutar el servidor sin recargar la pestaña para comprobar el bloqueo y la reconexión. Durante una partida, dejar el teclado sin pulsar durante más de cinco segundos no debe abrir el menú de pausa.
 
+La opción **SALIR** del menú principal detiene los sonidos y el heartbeat, desconecta al cliente y abandona el juego. La pantalla de salida no carga Phaser ni abre una conexión. Desde ella se puede cerrar la pestaña manualmente o volver a entrar en una sesión nueva. El servidor sigue disponible para otras pestañas.
+
 ## Controles
 
 | Acción | Jugador 1 | Jugador 2 |
