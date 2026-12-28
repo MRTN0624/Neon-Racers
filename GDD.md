@@ -194,7 +194,7 @@ Los bocetos de los personajes se encuentran en el apartado [4.2](#42-personajes)
 
 ### 6.1. Banda sonora
 
-La banda sonora se compone mediante los scripts originales de Web Audio API y se distribuye renderizada en MP3 para reducir el coste de carga. Las antiguas grabaciones se han retirado.
+La banda sonora se compone mediante los scripts originales de Web Audio API y se distribuye renderizada en MP3 para reducir el coste de carga.
 
 | Pista | Escena | Estilo / ambiente |
 | :---- | :---- | :---- |
@@ -208,7 +208,7 @@ La banda sonora se compone mediante los scripts originales de Web Audio API y se
 
 Los osciladores, filtros y envolventes definen las pistas y efectos originales, exportados previamente a MP3. Phaser los carga en su caché, manteniendo el volumen general, silencio, pausas, reinicios y fundidos.
 
-Hay efectos específicos de navegación y selección en el menú, recogida de objetos y colisión final. No se utilizan grabaciones ni melodías de las pistas anteriores.
+Hay efectos específicos de navegación y selección en el menú, recogida de objetos y colisión final.
 
 ---
 
@@ -285,17 +285,4 @@ Figura 12. Diagrama de flujo entre pantallas.
 
 ## 9\. Referencias
 
-Referencias musicales de la versión anterior (ya no utilizadas en el juego):
-
-[1] calman160. (2014). Tron Legacy: The Grid 8 bit [Vídeo]. YouTube.
-https://youtu.be/TtlLKbFMeuU
-
-[2] PiMan. (2011). Tron Legacy 8 bit Extended Version [Vídeo]. YouTube.
-https://youtu.be/zljRr4nFLIc
-
-[3] XxXTronLegacyXxX. (2011). Tron Legacy 8-Bit End Credits Theme Extended [Vídeo]. YouTube.
-https://youtu.be/s4p-D93jydw
-
-[4] TRON: Ares Arcade (8-bit Nine Inch Nails chiptune) [Vídeo]. YouTube. https://youtu.be/cW6SZ4fQb9k
-
-[5] TRON - The Son of Flynn 8-bit cover [Vídeo]. YouTube. https://youtu.be/Bsm8mqaLb4c
+Las referencias artísticas y visuales del proyecto se recogen en el [apartado 5.5](#55-inspiración-artística-y-cultural).
