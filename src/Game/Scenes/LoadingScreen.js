@@ -110,13 +110,8 @@ class LoadingScreen extends Phaser.Scene {
         this.load.image('map3', '../img/Maps/Mapa3.jpg');
         //----------------------------------------
 
-        // SONIDOS---------------------------------
-        this.load.audio('game_music', '../Sounds/TRON Legacy - 8-Bit GRID 2.0.mp3');
-        this.load.audio('game_music2', '../Sounds/TRON Ares Arcade.mp3');
-        this.load.audio('game_music3', '../Sounds/TRON - The Son of Flynn 8-bit cover.mp3');
-        this.load.audio('musicVictory', '../Sounds/Tron Legacy 8-Bit End Credits.mp3');
-        this.load.audio('musicMenu', '../Sounds/Tron Legacy The Grid 8 bit.mp3');
-        //----------------------------------------
+        // Música y efectos originales ya renderizados en MP3.
+        AudioManager.preload(this);
 
         // Personajes------------------------------
         this.load.image('player1', '../img/Characters/Char1.png');
@@ -135,14 +130,6 @@ class LoadingScreen extends Phaser.Scene {
     // Cuando termina la carga, iniciamos MainMenu en paralelo
     async create() {
 
-        //desconecta al jugador
-        await fetch('/player', {
-            method: 'DELETE',
-        });
-        const estado = document.getElementById("estadoConexion");
-        estado.textContent = "DESCONECTADO";
-        estado.className = "desconectado";
-
         console.log("LoadingScreen: create");
 
         await document.fonts.ready;
@@ -154,16 +141,7 @@ class LoadingScreen extends Phaser.Scene {
         // Nos aseguramos de que LoadingScreen siga por encima
         this.scene.bringToTop('LoadingScreen');
 
-        // Añadimos a la ventana evento para detectar su cierre
-        
-        window.addEventListener("pagehide", function () {
-            fetch('/player', {
-                method: 'DELETE',
-            });
-            const estado = document.getElementById("estadoConexion");
-            estado.textContent = "DESCONECTADO";
-            estado.className = "desconectado";
-        });
+
     }
 }
 

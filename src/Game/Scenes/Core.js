@@ -260,10 +260,16 @@ class Core extends Phaser.Scene {
 
         this.gameOverMusic = this.sound.add('musicVictory', {
             loop: true,
-            volume: 0.05
+            volume: 0.28
         });
 
         this.gameplayMusic.play();
+
+        // Limpiamos las instancias al salir o reiniciar la escena.
+        this.events.once('shutdown', () => {
+            this.gameplayMusic.destroy();
+            this.gameOverMusic.destroy();
+        });
 
         this.time.addEvent({
             delay: 5000,
@@ -277,21 +283,11 @@ class Core extends Phaser.Scene {
             fontFamily: 'PixelFont',
         })
 
-        this.time.addEvent({
-            delay: 5000,
-            callback: () => comprobarDesconexion(this),
-            loop: true
-        });
 
-        this.inputPress = false;
-        this.conectado = false;
     }
 
     update(time, delta) {
 
-        if (this.conectado === false && this.inputPress === true) {
-            comprobarConexion(this);
-        }
         if (!this.gameOverTriggered) {
 
 
@@ -377,23 +373,19 @@ function updatePlayer(player, delta, scene) {
     // --- 2. ENTRADA DE CONTROLES (DIRECCIÓN) ---
     if (player.speed > 0) {  //Si el jugador esta congelado no puede hacer nada
         if (player.controls.left.isDown && player.direction != 'right') { //El jugador no puede girar 180º
-            scene.inputPress = true;
             player.angle = -90;
             player.direction = 'left';
             player.body.setSize(800, 400, true); //Si se puede cambiar la hitbox si cambias de direccion
         } else if (player.controls.right.isDown && player.direction != 'left') {
-            scene.inputPress = true;
             player.angle = 90;
             player.direction = 'right';
             player.body.setSize(800, 400, true);
         }
         if (player.controls.up.isDown && player.direction != 'down') {
-            scene.inputPress = true;
             player.angle = 0;
             player.direction = 'up';
             player.body.setSize(400, 800, true);
         } else if (player.controls.down.isDown && player.direction != 'up') {
-            scene.inputPress = true;
             player.angle = 180;
             player.direction = 'down';
             player.body.setSize(400, 800, true);
@@ -468,41 +460,3 @@ function updateScore(scene, player1Win) {
     scene.scoreText.setText(scene.score1 + " - " + scene.score2);
 }
 
-async function comprobarConexion(scene) {
-    if (scene.inputPress === true) {
-        await fetch('/player', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                ID: "987512387",
-            }),
-        });
-        const estado = document.getElementById("estadoConexion");
-        estado.textContent = "CONECTADO";
-        estado.className = "conectado";
-    }
-
-    scene.inputPress = false;
-    scene.conectado = true;
-}
-async function comprobarDesconexion(scene) {
-
-    if (scene.inputPress === false) {
-        await fetch('/player', {
-            method: 'DELETE',
-        });
-        const estado = document.getElementById("estadoConexion");
-        estado.textContent = "DESCONECTADO";
-        estado.className = "desconectado";
-        // Pausar toda la partida
-        scene.scene.pause();
-
-        // Lanzar el menú de pausa
-        scene.scene.launch('PauseMenu');
-
-        // Mostrar el menú por encima del juego
-        scene.scene.bringToTop('PauseMenu');
-        scene.conectado = false;
-    }
-    scene.inputPress = false;
-}

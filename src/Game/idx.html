@@ -12,8 +12,12 @@
     <!--Managers-->
     <script src="../Server/HeartbeatManager.js" defer></script>
 
+    <!-- Gestor de audio -->
+    <script src="Audio/AudioManager.js" defer></script>
+
     <!-- Escenas del juego -->
     <script src="Scenes/LoadingScreen.js" defer></script>
+    <script src="Scenes/DisconnectedScene.js" defer></script>
     <script src="Scenes/MainMenu.js" defer></script>
     <script src="Scenes/Core.js" defer></script>
     <script src="Scenes/PauseMenu.js" defer></script>
@@ -24,6 +28,7 @@
 
     <!-- Funciones auxiliares -->
     <script src="Mecanics/Collision.js" defer></script>
+    <script src="Mecanics/RankingClient.js" defer></script>
     <script src="Mecanics/Game_Over.js" defer></script>
     <script src="Mecanics/Random_Object.js" defer></script>
 
@@ -120,8 +125,8 @@
 
         
         <!-- Indicador de conexion -->
-        <footer class="conexion">
-            <p id = "estadoConexion" class="desconectado">DESCONECTADO</p>
+        <footer class="conexion" hidden>
+            <p id = "estadoConexion" class="desconectado">CONECTANDO...</p>
         </footer>
 
     </div>

@@ -66,13 +66,62 @@ Apartados principales:
 
 La opción «JUGAR EN LÍNEA» todavía no dispone de comunicación en red y actualmente inicia una partida local. La API REST se implementará en la fase 3 y la comunicación en tiempo real mediante WebSockets, en la fase 4.
 
+## Sistema de audio original
+
+Las cinco composiciones del menú, los tres escenarios y el fin de partida, así como los cuatro efectos, proceden de los scripts de síntesis de `src/Game/Audio/`. Se distribuyen ya renderizados en MP3 en `src/Sounds/`, de modo que Phaser los carga sin sintetizarlos al iniciar el juego.
+
+El código de composición se conserva. Los MP3 son un render offline equivalente usando las mismas notas, ritmos, envolventes y parámetros de síntesis; el timbre puede diferir ligeramente del render nativo del navegador. Se pueden volver a exportar ejecutando `python tools/export-mp3.py` (requiere Node.js, NumPy, SciPy y FFmpeg). Para renderizar las composiciones directamente con Web Audio API y descargar el WAV, también se incluye `src/Game/Audio/ExportAudio.html`. Los ajustes de volumen y silencio de Phaser se mantienen.
+
+## Fase 3: gestión de conexiones
+
+El servidor Node.js/Express registra una conexión por pestaña del navegador. Los identificadores son independientes de los nombres de los jugadores locales.
+
+- El cliente envía un heartbeat cada 2 segundos.
+- El servidor revisa las conexiones cada 2 segundos y elimina las que llevan 10 segundos sin enviar latidos.
+- En el menú se indica el número de clientes activos.
+- Si el servidor deja de responder, se bloquea la interacción y se pausan las escenas activas. Al recuperar la conexión, el cliente se registra de nuevo y continúa.
+- La falta de pulsaciones del teclado no afecta a la conexión.
+
+### Endpoints de conexión
+
+| Método | Ruta | Función |
+| --- | --- | --- |
+| POST | `/player` | Registra un cliente con el cuerpo JSON `{"ID":"identificador"}`. Devuelve 201 o 200 si ya existía. |
+| PUT | `/player/:id` | Actualiza el último latido. Devuelve 200 o 404 si no existe. |
+| GET | `/player/:id` | Consulta la conexión, clientes activos e instante del último latido. |
+| GET | `/connected` | Consulta el total de clientes activos. |
+| DELETE | `/player/:id` | Elimina esa conexión. Devuelve 204. |
+
+Las peticiones POST y PUT correctas devuelven un JSON con el ID, el número de conexiones (`connected`) y la lista de identificadores (`clients`). El ranking continúa usando `/rankings` y persiste fuera de la carpeta pública.
+
+### Usuarios y ranking
+
+El formulario de nicknames realiza un login sin contraseña mediante REST. Se reutiliza el ID de un nickname existente sin distinguir mayúsculas de minúsculas. Cada victoria local se registra inmediatamente al terminar la ronda. Los empates no suman puntos.
+
+| Método | Ruta | Función |
+| --- | --- | --- |
+| POST | `/users/login` | Registra o recupera dos jugadores. Cuerpo: `{"names":["Rojo","Azul"]}`. |
+| GET | `/rankings` | Obtiene todos los registros del ranking. |
+| GET | `/rankings/:id` | Consulta un jugador. |
+| POST | `/rankings` | Crea un registro con `{"name":"Rojo","score":0}`. Devuelve 201 o 409 si existe. |
+| PUT | `/rankings/:id` | Sustituye el nombre y la puntuación con el mismo formato JSON. |
+| POST | `/rankings/:id/results` | Registra una victoria con `{"resultID":"identificador-de-ronda"}`. Repetir el ID de resultado no suma otra victoria. |
+| DELETE | `/rankings` | Borra todos los registros. |
+
+Los nicknames tienen entre 1 y 15 caracteres y las puntuaciones son números enteros no negativos. Las respuestas de error usan JSON y estados HTTP 400, 404, 409 o 500. Los datos se guardan automáticamente en `data/rankings.json` y se recuperan al reiniciar Node.js. Es un login por nickname para la práctica, no un sistema de autenticación con contraseña.
+
+Se puede ejecutar `npm test` para comprobar la persistencia, la reutilización de nicknames, los resultados duplicados y la semántica de PUT.
+
 ## Ejecución del juego en un servidor local
 
-El juego está desarrollado con Phaser 3 y se ejecuta en un navegador web de escritorio.
+El juego está desarrollado con Phaser 3 y requiere Node.js para servir el cliente y la API REST.
 
-1. Clonar o descargar el repositorio.
-2. Abrir la carpeta que contiene el archivo HTML del juego mediante un servidor web local, por ejemplo, Live Server de Visual Studio Code.
-3. Acceder al juego desde el navegador y seleccionar «JUGAR LOCAL» en el menú principal.
+1. Clonar o descomprimir el proyecto.
+2. En la raíz, ejecutar `npm install`.
+3. Ejecutar `node --watch src/Server/app.js` (o `npm start`).
+4. Abrir [http://localhost:8080/Game/idx.html](http://localhost:8080/Game/idx.html).
+
+Para comprobar las conexiones, abrir el juego en dos pestañas, cerrar una y comprobar que el contador baja. Detener Node.js con Ctrl+C y volver a ejecutar el servidor sin recargar la pestaña para comprobar el bloqueo y la reconexión. Durante una partida, dejar el teclado sin pulsar durante más de cinco segundos no debe abrir el menú de pausa.
 
 ## Controles
 
@@ -94,5 +143,5 @@ Los objetos especiales se activan automáticamente al recogerlos.
 | :--- | :--- | :--- |
 | Fase 1 | Equipo, temática y GDD | ✅ Entregada ([tag fase-1](https://github.com/MRTN0624/Neon-Racers/tree/fase-1)) |
 | Fase 2 | Juego en local | ✅ Entregada ([tag fase-2](https://github.com/MRTN0624/Neon-Racers/tree/fase-2)) |
-| Fase 3 | API REST | ⏳ Pendiente |
+| Fase 3 | API REST | 🚧 En desarrollo |
 | Fase 4 | WebSockets | ⏳ Pendiente |

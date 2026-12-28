@@ -35,14 +35,50 @@ function showGameOver(scene, player1, player2) {
 
     let transitioning = false;
 
-    const reiniciarPartida = () => {
+    // Se registra cada victoria al terminar la ronda, no al abandonar toda la partida.
+    const winnerID = !player1.alive && player2.alive
+        ? scene.registry.get('player2ID')
+        : !player2.alive && player1.alive ? scene.registry.get('player1ID') : null;
+    const resultID = RankingClient.createResultID();
+    let saved = !winnerID || scene.isOnline;
+    let saving = null;
+    const saveStatus = scene.add.text(400, 305, '', {
+        fontFamily: 'PixelFont', fontSize: '13px', color: '#ffffff'
+    }).setOrigin(0.5).setDepth(20);
+
+    function saveRound() {
+        if (saved) return Promise.resolve(true);
+        if (saving) return saving;
+        saveStatus.setText('Guardando puntuación...');
+        saving = RankingClient.saveVictory(winnerID, resultID)
+            .then(() => {
+                saved = true;
+                saveStatus.setText('Victoria guardada');
+                return true;
+            })
+            .catch(error => {
+                console.error('Error al guardar la victoria:', error);
+                saveStatus.setText('No se guardó. Pulsa ENTER o ESC para reintentar.');
+                return false;
+            })
+            .finally(() => { saving = null; });
+        return saving;
+    }
+
+    saveRound();
+
+    const reiniciarPartida = async () => {
         if (transitioning) return;
         transitioning = true;
+        if (!await saveRound()) {
+            transitioning = false;
+            return;
+        }
         fadeOutVictoryMusic(scene, () => {
             scene.scene.restart({
                 score1: scene.score1,
                 score2: scene.score2,
-                isOnline:scene.isOnline
+                isOnline: scene.isOnline
             });
         });
     };
@@ -50,19 +86,10 @@ function showGameOver(scene, player1, player2) {
     const volverAlMenu = async () => {
         if (transitioning) return;
         transitioning = true;
-
-        // Obtenemos los nombres guardados en el registry (o usamos nombres por defecto)
-        const nombreP1 = scene.registry.get('player1Name') || 'Jugador 1';
-        const nombreP2 = scene.registry.get('player2Name') || 'Jugador 2';
-
-        // Enviamos las puntuaciones de ambos jugadores antes de salir al menú
-        if (scene.score1 > 0) {
-            await guardarPuntuacion(nombreP1, scene.score1);
+        if (!await saveRound()) {
+            transitioning = false;
+            return;
         }
-        if (scene.score2 > 0) {
-            await guardarPuntuacion(nombreP2, scene.score2);
-        }
-
         fadeOutVictoryMusic(scene, () => scene.scene.start('MainMenu'));
     };
     //Donde verdaderamente se suman los puntos es en core, podriamos
@@ -104,8 +131,12 @@ function showGameOver(scene, player1, player2) {
     btnMenu.on('pointerdown', volverAlMenu);
 
     // Volver al menú principal al pulsar ESC y reiniciar la partida al pulsar ENTER
-    scene.input.keyboard.once('keydown-ENTER', reiniciarPartida);
-    scene.input.keyboard.once('keydown-ESC', volverAlMenu);
+    scene.input.keyboard.on('keydown-ENTER', reiniciarPartida);
+    scene.input.keyboard.on('keydown-ESC', volverAlMenu);
+    scene.events.once('shutdown', () => {
+        scene.input.keyboard.off('keydown-ENTER', reiniciarPartida);
+        scene.input.keyboard.off('keydown-ESC', volverAlMenu);
+    });
 }
 
 // Transición suave para detener la música de victoria
@@ -130,52 +161,3 @@ function fadeOutVictoryMusic(scene, callback) {
 
 //-----------------------------------------------------------------
 //-----------------------------------------------------------------
-async function guardarPuntuacion(nombreJugador, puntuacion) {
-    try {
-        // 1. (Opcional) Comprobamos si el jugador ya existe en el servidor
-        const response = await fetch('/rankings');
-        const rankings = await response.json(); //Guardamos la base de datos de rankings
-        const jugadorExistente = rankings.find(r => r.name === nombreJugador); //Accedemos al jugador
-        //Ya hemos guardado el jugador
-
-        if (jugadorExistente != null) {
-            // Si ya existe, actualizamos con PUT 
-            const nuevaPuntuacion =  puntuacion; 
-
-            const resPut = await fetch(`/rankings/${jugadorExistente.id}`, {
-                //Busca en la lista de rankings el jugador y actualiza
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name: nombreJugador,
-                    score: nuevaPuntuacion
-                })
-            });
-
-            if (resPut.ok) {
-                console.log('Puntuación actualizada en el ranking');
-            }
-
-            //Hasta el momento hemos obtenido el jugador y utilizado su id para actualizarlo con put
-        } else {
-            // 2. Si no existe (o si siempre quieres crear un registro nuevo), usamos POST
-            const resPost = await fetch('/rankings', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name: nombreJugador,
-                    score: puntuacion
-                })
-            });
-
-            if (resPost.ok) {
-                const creado = await resPost.json();
-                console.log('Nuevo ranking guardado en:', resPost.headers.get('Location'), creado);
-            }
-        }
-    } catch (error) {
-        console.error('Error al enviar la puntuación al servidor:', error);
-    }
-}
-
-//Al try & catch lo uso para evitar duplicar código de gestión de errores http

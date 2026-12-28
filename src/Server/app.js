@@ -2,6 +2,7 @@
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
+import { RankingStore } from './RankingStore.js';
 
 const app = express();
 const server = createServer(app);
@@ -10,87 +11,104 @@ const server = createServer(app);
 // 1. SECCIÓN API REST (EXPRESS)
 // ==========================================
 
-//Parámetros puntuaciones
-const rankings = []; //Base de datos en memoria
+const rankingStore = new RankingStore();
 
-app.use(express.json()); // Middleware para leer JSON
-app.use(express.static('src')); // Sirve la carpeta src (juego, imágenes, sonidos...)
+app.use(express.json());
+app.use(express.static('src'));
 
-//Funcion a realizar para cargar puntuacion en rankings
-//Por primera vez
+function cleanName(value) {
+    if (typeof value !== 'string') return null;
+    const name = value.trim().normalize('NFC');
+    return name.length >= 1 && name.length <= 15 && !/[\x00-\x1f\x7f]/.test(name) ? name : null;
+}
+
+function validScore(score) {
+    return Number.isSafeInteger(score) && score >= 0;
+}
+
+function playerID(value) {
+    return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0
+        ? Number(value) : null;
+}
+
+// Login por nickname de los dos jugadores locales. No requiere contraseña.
+app.post('/users/login', (req, res) => {
+    const { names } = req.body || {};
+    if (!Array.isArray(names) || names.length !== 2) {
+        return res.status(400).json({ error: 'Se requieren dos nicknames' });
+    }
+    const clean = names.map(cleanName);
+    if (clean.some(name => !name) || RankingStore.nameKey(clean[0]) === RankingStore.nameKey(clean[1])) {
+        return res.status(400).json({ error: 'Los nicknames deben ser válidos y diferentes' });
+    }
+
+    const players = rankingStore.login(clean);
+    console.log('Nicknames registrados:', players.map(player => player.name).join(', '));
+    res.status(200).json({ players });
+});
+
+// Crear un jugador con una puntuación inicial.
 app.post('/rankings', (req, res) => {
-    const { name, score } = req.body;
-
-    if (!name || score === undefined) {
-        console.log("Peticion mal formulada, necesitas incluir un nombre para guardar tu puntuación");
-        return res.status(400).json({
-            error: 'Nombre requerido'
-        });
+    const { name, score } = req.body || {};
+    const clean = cleanName(name);
+    if (!clean || !validScore(score)) {
+        return res.status(400).json({ error: 'Nickname y puntuación entera no negativa requeridos' });
+    }
+    if (rankingStore.findByName(clean)) {
+        return res.status(409).json({ error: 'El nickname ya existe' });
     }
 
-    //Te devuelve el recurso creado
-    const message = {
-        id: rankings.length + 1,
-        name,
-        score,
-        timestamp: new Date().toISOString() //Guardamos la fecha del recurso creado
-    };
-
-    rankings.push(message); //Almacenamos en nuestra base de datos el nuevo ranking
-    res.status(201).location(`/rankings/${message.id}`).json(message); //Recurso creado
+    const player = rankingStore.create(clean, score);
+    res.status(201).location('/rankings/' + player.id).json(player);
 });
 
-//Devolvemos ranking entero
 app.get('/rankings', (req, res) => {
-    res.status(200).json(rankings);
+    res.status(200).json(rankingStore.all());
 });
 
-//Para devolver un id especifico
 app.get('/rankings/:id', (req, res) => {
-    const id = parseInt(req.params.id);
-    const resource = rankings.find(element => element.id === id);
-
-    if (!resource) {
-        console.log(`Recurso con id: ${id}, No encontrado`);
-        return res.status(404).json({ error: 'No Encontrado' });
-    }
-
-    res.status(200).json(resource);
+    const id = playerID(req.params.id);
+    if (id === null) return res.status(400).json({ error: 'ID inválido' });
+    const player = rankingStore.find(id);
+    if (!player) return res.status(404).json({ error: 'Jugador no encontrado' });
+    res.status(200).json(player);
 });
 
-// Put para actualizar un score
+// PUT sustituye el nombre y la puntuación: repetirlo no suma más puntos.
 app.put('/rankings/:id', (req, res) => {
-    const id = parseInt(req.params.id); // El id del recurso no va a cambiar, solo su contenido
-    const { name, score } = req.body;
-    const resource = rankings.find(element => element.id === id);
+    const id = playerID(req.params.id);
+    const { name, score } = req.body || {};
+    const clean = cleanName(name);
 
-    if (!resource) {
-        console.log('Estás intentando actualizar un recurso que no existe.');
-        return res.status(404).json({ error: 'No Encontrado' });
+    if (id === null || !clean || !validScore(score)) {
+        return res.status(400).json({ error: 'ID, nickname o puntuación inválidos' });
     }
+    if (!rankingStore.find(id)) return res.status(404).json({ error: 'Jugador no encontrado' });
+    const existing = rankingStore.findByName(clean);
+    if (existing && existing.id !== id) return res.status(409).json({ error: 'El nickname ya existe' });
 
-    // Validamos que envíen los datos necesarios para el PUT
-    if (!name || score === undefined) {
-        return res.status(400).json({ error: 'Nombre y puntuación requeridos' });
-    }
-
-    // Actualizamos solo el contenido (el id ya lo tiene resource)
-    resource.name = name;
-    resource.score += score;
-
-    console.log(`Recurso con id: ${id}, ha sido actualizado`);
-    // Devolvemos el recurso actualizado
-    res.status(200).json(resource);
+    const player = rankingStore.update(id, clean, score);
+    console.log('Ranking actualizado:', id);
+    res.status(200).json(player);
 });
 
-//Delete, aunque no creo que lo usemos
-//Podría servir, si reiniciasemos los rankings, cada x tiempo
-app.delete('/rankings', (req, res) => {
-    if (rankings.length === 0) {
-        return res.status(204).send();
-    } //Rankings ya fue borrado
+// Una victoria es un recurso nuevo, identificado para poder reintentar sin duplicar puntos.
+app.post('/rankings/:id/results', (req, res) => {
+    const id = playerID(req.params.id);
+    const { resultID } = req.body || {};
+    if (id === null || typeof resultID !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(resultID)) {
+        return res.status(400).json({ error: 'ID del jugador o del resultado inválido' });
+    }
+    if (!rankingStore.find(id)) return res.status(404).json({ error: 'Jugador no encontrado' });
 
-    rankings.length = 0; //Arrays dinámicos
+    const result = rankingStore.addResult(id, resultID);
+    if (result.created) console.log('Victoria registrada:', id, '| Puntos:', result.player.score);
+    res.status(result.created ? 201 : 200).json(result.player);
+});
+
+app.delete('/rankings', (req, res) => {
+    rankingStore.clear();
+    console.log('Ranking reiniciado');
     res.status(204).send();
 });
 
@@ -98,76 +116,77 @@ app.delete('/rankings', (req, res) => {
 // 2. Gestión de conexión y desconexión
 ////////////////////////////
 
-let playerConnected = false;
-let playerID = null;
-let lastHeartbeat = null;
+// Cada cliente tiene su propio ID y su propio instante de último latido.
+const connectedUsers = new Map();
+const HEARTBEAT_TIMEOUT = 10000;
 
-// Petición de conexión
+function validID(ID) {
+    return typeof ID === 'string' && /^[a-zA-Z0-9-]{1,80}$/.test(ID);
+}
+
+function connectionStatus(ID) {
+    return { ID, connected: connectedUsers.size, clients: [...connectedUsers.keys()] };
+}
+
+// Registrar un cliente. Repetir el POST con el mismo ID no crea otra conexión.
 app.post('/player', (req, res) => {
-    const { ID } = req.body;
+    const { ID } = req.body || {};
 
-    if (!ID) {
-        console.log("La petición está mal formulada, se requiere un ID para el jugador");
-        return res.status(400).json({
-            error: 'ID del cliente requerido'
-        });
+    if (!validID(ID)) {
+        return res.status(400).json({ error: 'ID del cliente inválido' });
     }
 
-    if (playerConnected === true) {
-        console.log("Ya existe un cliente conectado");
-        return res.status(409).json({
-            error: 'Ya existe un cliente conectado'
-        });
-    }
+    const exists = connectedUsers.has(ID);
+    connectedUsers.set(ID, Date.now());
+    if (!exists) console.log('Cliente conectado:', ID, '| Total:', connectedUsers.size);
 
-    playerConnected = true;
-    playerID = ID;
-    lastHeartbeat = Date.now();
-
-    const response = {
-        connected: true,
-        ID: playerID,
-    };
-
-    console.log("Cliente conectado:", playerID);
-
-    res.status(200).json(response);
+    res.status(exists ? 200 : 201).location('/player/' + ID).json(connectionStatus(ID));
 });
 
-// Actualizar latido
-app.put('/player', (req, res) => {
-    const { ID } = req.body;
-    console.log("Actualizando latido");
+// Actualizar el latido de un cliente concreto.
+app.put('/player/:id', (req, res) => {
+    const ID = req.params.id;
+    if (!validID(ID)) return res.status(400).json({ error: 'ID inválido' });
 
-    if (playerConnected === false || ID !== playerID) {
-        return res.status(409).json({
-            error: 'Cliente no conectado o ID inválido'
-        });
+    if (!connectedUsers.has(ID)) {
+        return res.status(404).json({ error: 'Cliente no registrado' });
     }
 
-    lastHeartbeat = Date.now();
-
-    res.status(200).send();
+    connectedUsers.set(ID, Date.now());
+    res.status(200).json(connectionStatus(ID));
 });
 
-//Desconexión
-app.delete('/player', (req, res) => {
-    if (playerConnected === false) {
-        return res.status(204).send();
-    } //El jugador ya fue borrado
+// Consultar el estado de una conexión y el número total de clientes.
+app.get('/player/:id', (req, res) => {
+    const ID = req.params.id;
+    if (!connectedUsers.has(ID)) return res.status(404).json({ error: 'Cliente no registrado' });
+    res.json({ ...connectionStatus(ID), lastHeartbeat: connectedUsers.get(ID) });
+});
 
-    playerConnected = false;
-    playerID = null;
+app.get('/connected', (req, res) => {
+    res.json({ connected: connectedUsers.size });
+});
 
-    console.log("Cliente desconectado");
+// Desconectar únicamente el cliente que cierra su sesión.
+app.delete('/player/:id', (req, res) => {
+    const ID = req.params.id;
+    if (connectedUsers.delete(ID)) {
+        console.log('Cliente desconectado:', ID, '| Total:', connectedUsers.size);
+    }
     res.status(204).send();
 });
 
-app.get('/player/heartbeat', (req, res) => {
-    res.status(200).json({
-        lastHeartbeat: lastHeartbeat
-    });
-});
+// Si un cliente desaparece sin enviar DELETE, lo eliminamos desde el servidor.
+setInterval(() => {
+    const now = Date.now();
+
+    for (const [ID, lastHeartbeat] of connectedUsers) {
+        if (now - lastHeartbeat >= HEARTBEAT_TIMEOUT) {
+            connectedUsers.delete(ID);
+            console.log('Cliente desconectado por timeout:', ID, '| Total:', connectedUsers.size);
+        }
+    }
+}, 2000);
 
 /*
 // ==========================================
@@ -218,6 +237,14 @@ wss.on('connection', (ws) => {
 });
 
 */
+// Devolvemos también los errores inesperados en formato JSON.
+app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const status = error.status === 400 ? 400 : 500;
+    console.error('Error en API REST:', error.message);
+    res.status(status).json({ error: status === 400 ? 'JSON inválido' : 'Error interno del servidor' });
+});
+
 // ==========================================
 // 3. ARRANQUE DEL SERVIDOR COMPARTIDO
 // ==========================================

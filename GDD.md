@@ -194,19 +194,21 @@ Los bocetos de los personajes se encuentran en el apartado [4.2](#42-personajes)
 
 ### 6.1. Banda sonora
 
-| Pista | Escena | Estilo / ambiente | Fuente |
-| :---- | :---- | :---- | :---- |
-| Tron Legacy: The Grid 8 bit | Menú principal | Retrowave / 8 bit | https://youtu.be/TtlLKbFMeuU |
-| TRON Legacy - 8-Bit GRID 2.0 | Partida, mapa 1 | Electrónico / 8 bit | Archivo de audio del proyecto |
-| TRON Ares Arcade | Partida, mapa 2 | Electrónico | Archivo de audio del proyecto |
-| TRON - The Son of Flynn 8-bit cover | Partida, mapa 3 | Electrónico / 8 bit | Archivo de audio del proyecto |
-| Tron Legacy 8-Bit End Credits | Fin de partida | Retrowave / 8 bit | https://youtu.be/s4p-D93jydw |
+La banda sonora se compone mediante los scripts originales de Web Audio API y se distribuye renderizada en MP3 para reducir el coste de carga. Las antiguas grabaciones se han retirado.
+
+| Pista | Escena | Estilo / ambiente |
+| :---- | :---- | :---- |
+| musicMenu | Menú principal | Synthwave ambiental |
+| game_music | Partida, mapa 1 | Chiptune rápido |
+| game_music2 | Partida, mapa 2 | Electrónica futurista |
+| game_music3 | Partida, mapa 3 | Synthwave oscuro |
+| musicVictory | Fin de partida | Resolución electrónica |
 
 ### 6.2. Efectos de sonido y gestión del audio
 
-En la fase 2 se ha priorizado la ambientación musical. Cada mapa dispone de su propia pista, diferenciada de la música del menú y del fin de partida. Se utilizan fundidos de salida para suavizar determinados cambios de música. La música de partida se pausa y se reanuda junto con el juego. Desde los ajustes se puede modificar el volumen general y silenciar el audio.
+Los osciladores, filtros y envolventes definen las pistas y efectos originales, exportados previamente a MP3. Phaser los carga en su caché, manteniendo el volumen general, silencio, pausas, reinicios y fundidos.
 
-Los efectos sonoros independientes de movimiento, impacto, recogida de objetos y botones no se han incorporado en esta fase.
+Hay efectos específicos de navegación y selección en el menú, recogida de objetos y colisión final. No se utilizan grabaciones ni melodías de las pistas anteriores.
 
 ---
 
@@ -282,6 +284,8 @@ Figura 12. Diagrama de flujo entre pantallas.
 ---
 
 ## 9\. Referencias
+
+Referencias musicales de la versión anterior (ya no utilizadas en el juego):
 
 [1] calman160. (2014). Tron Legacy: The Grid 8 bit [Vídeo]. YouTube.
 https://youtu.be/TtlLKbFMeuU

@@ -201,6 +201,7 @@ function resolveCollision(scene, player1, player2, collisionType) {
     player2.trailGraphics.destroy();
 
     // Aquí conectaremos el Game Over correspondiente.
+    AudioManager.playEffect(scene, 'sfx_collision', 0.65);
     fadeOutMusic(scene); // Paramos la game music
     showGameOver(scene, player1, player2);
 }

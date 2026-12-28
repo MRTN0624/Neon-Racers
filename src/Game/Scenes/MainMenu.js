@@ -93,6 +93,7 @@ class MainMenu extends Phaser.Scene {
             // Seleccionar al pasar el ratón
             text.on('pointerover', () => {
                 if (this.panelRegistro) return;
+                if (this.selectedOption !== index) AudioManager.playEffect(this, 'sfx_menu', 0.3);
                 this.selectedOption = index;
                 this.updateMenuSelection();
             });
@@ -124,6 +125,7 @@ class MainMenu extends Phaser.Scene {
         const moveUp = () => {
             if (this.panelRegistro) return;
 
+            AudioManager.playEffect(this, 'sfx_menu', 0.3);
             this.selectedOption--;
 
             if (this.selectedOption < 0) {
@@ -141,6 +143,7 @@ class MainMenu extends Phaser.Scene {
         const moveDown = () => {
             if (this.panelRegistro) return;
 
+            AudioManager.playEffect(this, 'sfx_menu', 0.3);
             this.selectedOption++;
 
             if (this.selectedOption >= this.menuOptions.length) {
@@ -162,30 +165,28 @@ class MainMenu extends Phaser.Scene {
         // Retirar la pantalla de carga
         this.scene.stop('LoadingScreen');
 
-        // Petición de conexión
-        this.iniciarConexion();
+        // Solo una instancia de HeartbeatManager para todas las escenas.
+        if (!window.heartbeatManager) {
+            window.heartbeatManager = new HeartbeatManager(this.game);
+            window.heartbeatManager.start();
+        }
 
-        window.heartbeatManager = new HeartbeatManager("987512387");
-
-        // Añadimos a la ventana evento de comprobar latido
-        window.heartbeatInterval = setInterval(() => {
-            window.heartbeatManager.sendHeartbeat();
-        }, 2000);
-
-        window.heartbeatControler = setInterval(() => {
-            window.heartbeatManager.heartbeatChecker();
-        }, 5000);
-
+        const estado = document.getElementById('estadoConexion');
+        estado.parentElement.hidden = false;
+        this.events.once('shutdown', () => {
+            estado.parentElement.hidden = true;
+        });
     }
 
     // Ejecutar la opción seleccionada
     executeSelectedOption() {
-        if (this.panelRegistro) return;
+        if (this.panelRegistro || !window.heartbeatManager?.connected) return;
 
 
         //Los registery me permiten almacenar un dato global para que pueda ser compartido
         //Entre escenas sin necesidad de estar pasándolos todo el rato en el cambio de escena
 
+        AudioManager.playEffect(this, 'sfx_select');
         switch (this.selectedOption) {
 
             case 0: // JUGAR LOCAL
@@ -325,9 +326,10 @@ class MainMenu extends Phaser.Scene {
             this.cerrarPanelRegistro();
         });
 
-        formulario.addEventListener('submit', (event) => {
+        let registering = false;
+        formulario.addEventListener('submit', async (event) => {
             event.preventDefault();
-            if (this.panelRegistro !== capa) return;
+            if (this.panelRegistro !== capa || registering || !window.heartbeatManager?.connected) return;
 
             const p1 = inputP1.value.trim();
             const p2 = inputP2.value.trim();
@@ -345,16 +347,37 @@ class MainMenu extends Phaser.Scene {
                 return;
             }
 
-            // Game_Over.js recupera estos datos para guardar las puntuaciones.
-            this.registry.set('player1Name', p1);
-            this.registry.set('player2Name', p2);
+            registering = true;
+            const submit = formulario.querySelector('button[type="submit"]');
+            submit.disabled = true;
+            error.textContent = 'Registrando jugadores...';
 
-            this.cerrarPanelRegistro();
-            this.scene.start('Core', {
-                score1: 0,
-                score2: 0,
-                isOnline: false
-            });
+            try {
+                const { players } = await RankingClient.login([p1, p2]);
+
+                if (this.panelRegistro !== capa) return;
+                if (!window.heartbeatManager.connected) {
+                    throw new Error('Se ha perdido la conexión. Inténtalo de nuevo.');
+                }
+
+                // Guardamos los IDs que devuelve el servidor, no únicamente los nombres.
+                this.registry.set('player1Name', players[0].name);
+                this.registry.set('player2Name', players[1].name);
+                this.registry.set('player1ID', players[0].id);
+                this.registry.set('player2ID', players[1].id);
+
+                this.cerrarPanelRegistro();
+                this.scene.start('Core', {
+                    score1: 0,
+                    score2: 0,
+                    isOnline: false
+                });
+            } catch (err) {
+                error.textContent = 'No se pudo registrar: ' + err.message;
+            } finally {
+                registering = false;
+                submit.disabled = false;
+            }
         });
 
         inputP1.focus({ preventScroll: true });
@@ -408,16 +431,4 @@ class MainMenu extends Phaser.Scene {
             this.menuOptions[this.selectedOption].y;
     }
 
-    async iniciarConexion() {
-        await fetch('/player', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                ID: "987512387",
-            })
-        });
-        const estado = document.getElementById("estadoConexion");
-        estado.textContent = "CONECTADO";
-        estado.className = "conectado";
-    }
 }

@@ -1,0 +1,21 @@
+{
+  "nextID": 3,
+  "rankings": [
+    {
+      "id": 1,
+      "name": "m",
+      "score": 1,
+      "timestamp": "2026-12-28T11:52:08.643Z"
+    },
+    {
+      "id": 2,
+      "name": "j",
+      "score": 1,
+      "timestamp": "2026-12-28T11:52:08.643Z"
+    }
+  ],
+  "results": {
+    "1:67ee7612f6ee1316bc97701ddb1c379e": true,
+    "2:99bb98922208c4facdb2ff9392c56c73": true
+  }
+}

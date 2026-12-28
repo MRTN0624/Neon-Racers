@@ -58,6 +58,7 @@ function createObject(scene, x, y, key) {
         if (!object.active) return; //Si el objeto ya ha sido recogido, no hacemos nada
         const tipoGuardado = object.type;
         destroyObject(object, RandomObjects.indexOf(object));
+        AudioManager.playEffect(scene, 'sfx_powerup');
         powerUpType(j1, j2, tipoGuardado, scene);
     };
 

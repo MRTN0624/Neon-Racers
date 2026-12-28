@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neon Racers - Exportar audio</title>
+    <style>
+        body { font: 16px system-ui; max-width: 640px; margin: 40px auto; padding: 18px; background: #080c20; color: #fff; }
+        button { padding: 10px 14px; background: #00ffff; color: #080c20; border: 0; cursor: pointer; margin: 5px; }
+        a { color: #00ffff; }
+    </style>
+    <script src="Synthesizer.js" defer></script>
+    <script src="Soundtrack.js" defer></script>
+    <script src="SoundEffects.js" defer></script>
+</head>
+<body>
+    <h1>Exportar audio original</h1>
+    <p>Selecciona una pista para renderizarla con Web Audio API y descargarla en WAV. Los MP3 del juego ya se encuentran en la carpeta Sounds.</p>
+    <div id="tracks"></div>
+    <p id="status" role="status"></p>
+    <script>
+    window.addEventListener('DOMContentLoaded', () => {
+        function encodeWav(buffer) {
+            const samples = buffer.getChannelData(0);
+            const bytes = new ArrayBuffer(44 + samples.length * 2);
+            const view = new DataView(bytes);
+            function text(offset, str) {
+                for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+            }
+            text(0, 'RIFF'); view.setUint32(4, bytes.byteLength - 8, true);
+            text(8, 'WAVE'); text(12, 'fmt '); view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+            view.setUint32(24, buffer.sampleRate, true); view.setUint32(28, buffer.sampleRate * 2, true);
+            view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+            text(36, 'data'); view.setUint32(40, samples.length * 2, true);
+            for (let i = 0; i < samples.length; i++) {
+                view.setInt16(44 + 2 * i, Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767), true);
+            }
+            return new Blob([bytes], {type:'audio/wav'});
+        }
+
+        for (const key of [...Object.keys(Soundtrack.tracks), ...SoundEffects.keys]) {
+            const button = document.createElement('button');
+            button.textContent = key;
+            button.onclick = async () => {
+                button.disabled = true;
+                const status = document.getElementById('status');
+                status.textContent = 'Generando ' + key + '...';
+                try {
+                    const buffer = Soundtrack.tracks[key] ? await Soundtrack.generate(key) : await SoundEffects.generate(key);
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(encodeWav(buffer));
+                    link.href = url;
+                    link.download = key + '.wav';
+                    link.textContent = 'Descargar ' + key + '.wav';
+                    status.replaceChildren(link);
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 120000);
+                } catch (error) {
+                    status.textContent = 'Error: ' + error.message;
+                } finally {
+                    button.disabled = false;
+                }
+            };
+            document.getElementById('tracks').appendChild(button);
+        }
+    });
+    </script>
+</body>
+</html>
